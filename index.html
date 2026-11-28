@@ -1064,6 +1064,7 @@ var CATS=[
  {id:"roads",label:"Roads",one:"Road",color:"#f6ecd0"},
  {id:"trails",label:"Trails and lanes",one:"Trail",color:"#e0a640"},
  {id:"creeks",label:"Creeks",one:"Creek",color:"#4aa9ee"},
+ {id:"water",label:"Rivers, lakes and ponds",one:"Water",color:"#2f86d6"},
  {id:"houses",label:"Houses and barns",one:"Building",color:"#F26A1B"},
  {id:"woods",label:"Woods",one:"Woods",color:"#58a84c"},
  {id:"fields",label:"Fields",one:"Field",color:"#dcc85e"}];
@@ -1074,6 +1075,7 @@ var TRAIL_HW=/^(track|path|footway|bridleway|cycleway|steps)$/;
 function classify(t){
  if(t.building)return "houses";
  if(t.highway)return TRAIL_HW.test(t.highway)?"trails":"roads";
+ if(t.natural==="water"||t.waterway==="riverbank"||/^(reservoir|basin)$/.test(t.landuse||"")||/^(river|canal)$/.test(t.waterway||""))return "water";
  if(t.waterway)return "creeks";
  if(t.landuse==="forest"||t.natural==="wood"||t.natural==="scrub")return "woods";
  if(/^(farmland|meadow|grass|orchard|vineyard)$/.test(t.landuse||"")||/^(grassland|heath)$/.test(t.natural||""))return "fields";
@@ -1085,6 +1087,7 @@ function featName(c,t){
  if(c==="trails")return t.highway==="track"?"Farm lane or two track":"Path";
  if(c==="creeks")return /ditch|drain/.test(t.waterway||"")?"Ditch":t.waterway==="river"?"River":"Creek";
  if(c==="houses")return /barn|farm_auxiliary|stable|cowshed/.test(t.building)?"Barn":/shed|garage|garages|carport/.test(t.building)?"Garage or shed":/cabin|hut/.test(t.building)?"Cabin":/house|residential|detached|yes/.test(t.building)?"House or building":"Building";
+ if(c==="water")return /^(river|canal)$/.test(t.waterway||"")||t.water==="river"||t.waterway==="riverbank"?"River":t.water==="pond"?"Pond":"Lake or pond";
  return c==="woods"?"Woods":"Field";
 }
 function ringsFromRelation(e){
@@ -1108,7 +1111,7 @@ function featsFromOverpass(j){
   if(e.type==="way"&&e.geometry){
    var g=e.geometry.map(function(q){return [+q.lat.toFixed(6),+q.lon.toFixed(6)];});
    if(c==="houses"){var la=0,lo=0;g.forEach(function(q){la+=q[0];lo+=q[1];});feats.push({id:id,cat:c,kind:"pt",g:[+(la/g.length).toFixed(6),+(lo/g.length).toFixed(6)],name:nm});}
-   else if(c==="woods"||c==="fields"){if(g.length>3)feats.push({id:id,cat:c,kind:"area",g:[g],name:nm});}
+   else if(c==="woods"||c==="fields"||(c==="water"&&!/^(river|canal)$/.test(t.waterway||""))){if(g.length>3)feats.push({id:id,cat:c,kind:"area",g:[g],name:nm});}
    else feats.push({id:id,cat:c,kind:"line",g:g,name:nm});
   }else if(e.type==="relation"){var rs=ringsFromRelation(e);if(rs.length)feats.push({id:id,cat:c,kind:"area",g:rs,name:nm});}
  });
@@ -1117,7 +1120,7 @@ function featsFromOverpass(j){
 }
 function overpass(b){
  var bb=b[0].toFixed(5)+","+b[1].toFixed(5)+","+b[2].toFixed(5)+","+b[3].toFixed(5);
- var q='[out:json][timeout:25];(way["highway"]('+bb+');way["waterway"~"^(stream|river|creek|brook|ditch|drain|canal)$"]('+bb+');way["building"]('+bb+');'+
+ var q='[out:json][timeout:25];(way["highway"]('+bb+');way["waterway"~"^(stream|river|creek|brook|ditch|drain|canal|riverbank)$"]('+bb+');way["building"]('+bb+');way["natural"="water"]('+bb+');way["landuse"~"^(reservoir|basin)$"]('+bb+');relation["natural"="water"]('+bb+');'+
    'way["landuse"~"^(forest|farmland|meadow|grass|orchard|vineyard)$"]('+bb+');way["natural"~"^(wood|scrub|grassland|heath)$"]('+bb+');'+
    'relation["landuse"~"^(forest|farmland|meadow)$"]('+bb+');relation["natural"~"^(wood|scrub)$"]('+bb+'););out geom;';
  var eps=["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
@@ -1662,8 +1665,8 @@ function renderPreview(){
  ctx.fillStyle=COL.land;ctx.fillRect(tb[0][0],tb[0][1],TW,TW);
  if(fr&&storyPts().length>=1){
   var k=fr.area/M,G=function(ll){return P(M/2+(ll[1]-fr.c[1])*fr.m[1]/k,M/2+(ll[0]-fr.c[0])*fr.m[0]/k);};
-  var woods=[],fields=[],creeks=[],roads=[],trails=[],houses=[];
-  OSM.feats.forEach(function(f){if(!inFrame(f)||!featOn(f))return;({woods:woods,fields:fields,creeks:creeks,roads:roads,trails:trails,houses:houses})[f.cat].push(f.g);});
+  var woods=[],fields=[],creeks=[],roads=[],trails=[],houses=[],lakes=[],rivers=[];
+  OSM.feats.forEach(function(f){if(!inFrame(f)||!featOn(f))return;if(f.cat==="water"){(f.kind==="area"?lakes:rivers).push(f.g);return;}({woods:woods,fields:fields,creeks:creeks,roads:roads,trails:trails,houses:houses})[f.cat].push(f.g);});
   if(!S.catsOff.woods)S.drawn.woods.forEach(function(g){woods.push([g]);});
   if(!S.catsOff.fields)S.drawn.fields.forEach(function(g){fields.push([g]);});
   if(!S.catsOff.creeks)S.drawn.creeks.forEach(function(g){creeks.push(g);});
@@ -1694,10 +1697,11 @@ function renderPreview(){
    [["rgba(0,0,0,.16)",0.18*s],[COL.land,0]].forEach(function(lay){ctx.strokeStyle=lay[0];   // a raised tan line: a little shadow, then the line
     (topoOn()?demCache.segs:[]).forEach(function(sg){ctx.lineWidth=(sg[2]?0.75:0.525)*s;ctx.beginPath();ctx.moveTo(tb[0][0]+(sg[0][0]+0.5)*pxc+lay[1],tb[0][1]+(sg[0][1]+0.5)*pxc+lay[1]);ctx.lineTo(tb[0][0]+(sg[1][0]+0.5)*pxc+lay[1],tb[0][1]+(sg[1][1]+0.5)*pxc+lay[1]);ctx.stroke();});});}
   ctx.lineCap="round";ctx.lineJoin="round";
-  var kmm=M/fr.area,roadW=Math.max(4*kmm,0.6),creekW=Math.max(3*kmm,0.6);   // mm on the print, same rule as TrophyTerrain
+  var kmm=M/fr.area,roadW=Math.max(4*kmm,0.6),creekW=Math.max(3*kmm,0.8),riverW=Math.max(10*kmm,1.6);   // mm on the print, same rule as TrophyTerrain
+  ctx.fillStyle=COL.water;lakes.forEach(function(r){poly(r);ctx.fill("evenodd");});   // lakes and ponds, filled blue
   ctx.strokeStyle="rgba(0,0,0,.28)";ctx.lineWidth=(roadW+0.5)*s;roads.forEach(line);trails.forEach(line);
   ctx.strokeStyle=COL.road;ctx.lineWidth=roadW*s;roads.forEach(line);trails.forEach(line);
-  ctx.strokeStyle=COL.water;ctx.lineWidth=creekW*s;creeks.forEach(line);
+  ctx.strokeStyle=COL.water;ctx.lineWidth=creekW*s;creeks.forEach(line);ctx.lineWidth=riverW*s;rivers.forEach(line);
   // the story: TrophyTerrain's own symbols, placed by TrophyTerrain's own rules
   lastStory={fr:fr,M:M,Lo:Lo,houses:houses,col:COL.story};drawStory(ctx,P,fr,M,Lo,houses,COL.story);
  }else{
@@ -1758,8 +1762,8 @@ var KEEP_SVG={
  shotgun:'<svg viewBox="0 0 60 60"><rect x="16" y="20" width="34" height="20" rx="3" fill="#8f1f22"/><rect x="8" y="18" width="10" height="24" rx="2" fill="#5c1416"/><rect x="5" y="16" width="4" height="28" rx="1" fill="#5c1416"/></svg>',
  broadhead:'<svg viewBox="0 0 60 60"><path d="M54 30 30 18 34 30 30 42z" fill="#8f1f22"/><rect x="8" y="27" width="24" height="6" rx="2" fill="#8f1f22"/></svg>',
  tag:'<svg viewBox="0 0 60 60"><path d="M10 16h30l12 14-12 14H10z" fill="#8f1f22"/><circle cx="40" cy="30" r="4" fill="#CDB98F"/><rect x="15" y="24" width="16" height="3" fill="#CDB98F"/><rect x="15" y="31" width="12" height="3" fill="#CDB98F"/></svg>'};
-var SHELF_SVG='<svg viewBox="0 0 60 60"><rect x="14" y="12" width="32" height="30" rx="4" fill="#8f1f22"/><rect x="6" y="44" width="48" height="5" rx="2" fill="#5c1416"/></svg>';
-var HANG_SVG='<svg viewBox="0 0 60 60"><rect x="12" y="14" width="36" height="32" rx="4" fill="#8f1f22"/><circle cx="30" cy="22" r="4" fill="#CDB98F"/><path d="M30 26v6" stroke="#CDB98F" stroke-width="3"/></svg>';
+var SHELF_SVG='<svg viewBox="0 0 60 60"><rect x="14" y="10" width="32" height="32" rx="4" fill="#8f1f22"/><circle cx="30" cy="19" r="3.6" fill="#CDB98F"/><path d="M30 22v5" stroke="#CDB98F" stroke-width="3" stroke-linecap="round"/><rect x="6" y="45" width="48" height="5" rx="2" fill="#5c1416"/></svg>';
+var HANG_SVG='<svg viewBox="0 0 60 60"><path d="M30 17C22 6 24 2 30 2s8 4 0 15" fill="none" stroke="#c0392b" stroke-width="2.6" stroke-linecap="round"/><circle cx="30" cy="22" r="6.5" fill="#8f1f22"/><circle cx="30" cy="22" r="2.8" fill="#CDB98F"/><rect x="12" y="26" width="36" height="30" rx="4" fill="#8f1f22"/></svg>';
 function shapeSvg(sh){var o=tileOutline(sh,100).map(function(q){return q[0]+","+(100-q[1]);}).join(" ");
  return '<svg viewBox="-12 -12 124 124"><polygon points="'+o+'" fill="#3F5637" stroke="#CDB98F" stroke-width="7" stroke-linejoin="round"/></svg>';}
 function baseSizeText(k){var b=curLayout(k).bb;return fmtPair(b[2]-b[0],b[3]-b[1])+" with the base";}
@@ -1792,8 +1796,8 @@ function renderStyle(){
   b.onclick=function(){c.base=cb[0];c.words=cb[1];refresh();save();};box.appendChild(b);});
  box=$("tMag");box.innerHTML="";
  var hang=function(fn){return function(){fn();c.hangSet=true;refresh();save();};};
- box.appendChild(tile({svg:SHELF_SVG,label:"Shelf or wall",note:"Hidden hanger on 6 in and up",on:!c.magnet&&!orn,click:hang(function(){c.magnet=false;c.loop=false;})}));
- box.appendChild(tile({svg:HANG_SVG,label:"Ribbon loop",note:"+$"+LOOP_PRICE+". Hangs on a tree or a nail",on:orn,click:hang(function(){c.loop=true;c.magnet=false;c.keep="none";})}));
+ box.appendChild(tile({svg:SHELF_SVG,label:"Shelf or wall",note:"Wall keyhole on 6 in and up",on:!c.magnet&&!orn,click:hang(function(){c.magnet=false;c.loop=false;})}));
+ box.appendChild(tile({svg:HANG_SVG,label:"Ribbon loop",note:"+$"+LOOP_PRICE+". Hangs on a tree. Keyhole stays on 6 in and up",on:orn,click:hang(function(){c.loop=true;c.magnet=false;c.keep="none";})}));
  box.appendChild(tile({img:PHOTOS.magnet_back,label:"Fridge magnet",note:"+$"+MAGNET_PRICE+". Magnets set in the back",on:!!c.magnet,click:hang(function(){c.magnet=true;c.loop=false;})}));
  var ht=$("hangTip");ht.textContent="";ht.className="tipbox";
  if(orn){var M2=modelMM(),maxT=Math.max(10,Math.round(0.9*M2)/10),rel=reliefMM(),room=maxT-clamp(0.033*M2,3.5,6.5)-2-(0.55+0.9*clamp(symUnit(M2)/8.5,1,1.3));
@@ -1822,7 +1826,7 @@ function comboText(){return COLOR_NAME[S.c.base].toLowerCase()+" base, "+COLOR_N
 function landText(){
  var n={};CATS.forEach(function(c){n[c.id]=catState(c.id).n;});var t=[];
  if(n.roads+n.trails)t.push((n.roads+n.trails)+" road"+(n.roads+n.trails>1?"s and lanes":""));
- if(n.creeks)t.push(n.creeks+" creek"+(n.creeks>1?"s":""));
+ if(n.water)t.push(n.water+" river"+(n.water>1?"s, lakes or ponds":", lake or pond"));if(n.creeks)t.push(n.creeks+" creek"+(n.creeks>1?"s":""));
  var h=n.houses+S.drawn.houses.length-(S.catsOff.houses?0:0);if(n.houses)t.push(n.houses+" building"+(n.houses>1?"s":""));
  t.push(S.catsOff.woods?"no woods":(n.woods?"woods":"all woods"));
  return t.join(", ");
@@ -1871,11 +1875,11 @@ function sceneForJob(fr){
   if(k===0)return null;
   var A=dp(v.slice(0,k+1),1.2),B=dp(v.slice(k).concat([v[0]]),1.2);v=A.concat(B.slice(1));
   if(v.length<4)return null;return v.map(toLL);}
- var out={woods:[],fields:[],creeks:[],roads:[],houses:[]};
+ var out={woods:[],fields:[],creeks:[],roads:[],houses:[],water:[],rivers:[]};
  OSM.feats.forEach(function(f){if(!inFrame(f)||!featOn(f))return;
   if(f.cat==="houses"){out.houses.push(f.g);return;}
   if(f.kind==="area"){f.g.forEach(function(r){var cp=clipPoly(r);if(cp)out[f.cat].push(cp);});return;}
-  clipLine(f.g).forEach(function(p){out[f.cat==="trails"?"roads":f.cat].push(p);});});
+  clipLine(f.g).forEach(function(p){out[f.cat==="trails"?"roads":f.cat==="water"?"rivers":f.cat].push(p);});});
  ["woods","fields"].forEach(function(k){if(!S.catsOff[k])S.drawn[k].forEach(function(g){var cp=clipPoly(g.slice(0,-1));if(cp)out[k].push(cp);});});
  ["creeks","roads"].forEach(function(k){if(!S.catsOff[k])S.drawn[k].forEach(function(g){clipLine(g).forEach(function(p){out[k].push(p);});});});
  S.drawn.houses.forEach(function(h){if(inTile(fr,h))out.houses.push(h);});
@@ -1895,7 +1899,7 @@ function buildJob(){
  if(typedDist("shotTyped"))job.shot_dist=typedDist("shotTyped");
  if(typedDist("trailTyped"))job.trail_dist=typedDist("trailTyped");
  var sc=sceneForJob(fr);
- job.woods=sc.woods;job.fields=sc.fields;job.creeks=sc.creeks;job.roads=sc.roads;
+ job.woods=sc.woods;job.fields=sc.fields;job.creeks=sc.creeks;job.roads=sc.roads;job.water=sc.water;job.rivers=sc.rivers;
  job.props=sc.houses.map(function(h){return {type:"cabin",at:h};});
  job.trees=sc.woods.length?"woods":(S.catsOff.woods?"none":"everywhere");
  var hike=S.seq.hike_in.length||S.seq.hike_out.length;
@@ -1904,7 +1908,7 @@ function buildJob(){
  // the land is in the order as the customer saw it. TrophyTerrain only looks it up itself when the page never got it
  job.osm={auto:!OSM.bbox,source:"page4"+(OSM.src==="backup"?" backup":""),off:Object.keys(S.off),cats_off:Object.keys(S.catsOff)};
  var pr=price();
- job.customer={name:$("cname").value.trim(),contact:$("csocial").value.trim(),notes:$("notes").value.trim(),keepsake_item:Lo.keep?c.keep:"none",size:c.size,price:pr.total,hang:orn?"loop":(c.magnet?"magnet":"shelf"),base_text:(plan.items||[]).map(function(i){return i.t;}),placed_by:"Hunt Builder 4.2"};
+ job.customer={name:$("cname").value.trim(),contact:$("csocial").value.trim(),notes:$("notes").value.trim(),keepsake_item:Lo.keep?c.keep:"none",size:c.size,price:pr.total,hang:orn?"loop":(c.magnet?"magnet":"shelf"),base_text:(plan.items||[]).map(function(i){return i.t;}),placed_by:"Hunt Builder 4.3"};
  return {job:job,plan:plan,price:pr};
 }
 function b64url(bytes){var bin="";for(var i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
