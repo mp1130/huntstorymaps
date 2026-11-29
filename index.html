@@ -135,7 +135,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin:0 0 4px}
 .tile.dis{opacity:.32;pointer-events:none}
 .tile .pic{height:64px;border-radius:8px;background:var(--tan);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .tiles.big .pic,.tile .pic.ph{height:92px;background:#16191b}
-.tile .pic span{display:block;width:76%;height:76%;background:#8f1f22;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
+.tile .pic span{display:block;width:76%;height:76%;background:#C4520F;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
 .tile .pic img{max-width:100%;max-height:100%;object-fit:contain}
 .tile .pic svg{width:80%;height:80%}
 .tile .lb{margin-top:6px;font:600 14.5px/1.1 var(--fc);letter-spacing:.04em}
@@ -288,6 +288,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .tiles.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.tiles.four .tile{padding:5px 3px 7px;min-width:0}.tiles.four .pic.ph{height:64px}.tiles.four .nt{display:none}
 
 /* 4.5: import pins, after the shot, more hunters and animals, first name and email only */
+/* 4.6: rivers and lakes fill their whole shape, a backup woods map so fields stay tan, how the symbols stand */
 .impcard{display:flex;gap:10px;align-items:center;margin-top:14px;padding:11px 12px;border:1px solid #6b4520;border-radius:12px;background:#2b2118}
 .imptx{flex:1;min-width:0;font-size:14.5px;line-height:1.3}.imptx b{display:block;font-weight:600;color:var(--bone)}.imptx span{color:var(--mut);font-size:13.5px}
 .impcard .btn{flex:none}
@@ -438,7 +439,7 @@ ul.imphelp{margin:6px 0 0;padding-left:18px;font-size:14.5px;line-height:1.35}ul
    <div class="tipbox" id="sizeTip"></div>
    <h3>Shape (same price)</h3><div class="tiles big" id="tShape"></div>
    <h3>Colors</h3><div class="combos" id="tCombo"></div>
-   <p class="tip">The land is tan, the woods green, water blue and your hunt red on every map.</p>
+   <p class="tip">The land is tan, the woods green, water blue and your hunt orange on every map.</p>
    <h3>Words on the base</h3>
    <div class="fld"><label class="f" for="l1">Top line (big)</label><input id="l1" maxlength="30" placeholder="10 POINT BUCK" autocapitalize="characters"><div class="whint" id="w1"></div></div>
    <div class="fld"><label class="f" for="l2">Bottom line</label><input id="l2" maxlength="30" placeholder="NOV 14, 2026  OHIO" autocapitalize="characters"><div class="whint" id="w2"></div></div>
@@ -448,6 +449,8 @@ ul.imphelp{margin:6px 0 0;padding-left:18px;font-size:14.5px;line-height:1.35}ul
    <div class="whint" id="wDist"></div>
    <h3>How it hangs</h3><div class="tiles" id="tMag"></div>
    <div class="tipbox" id="hangTip"></div>
+   <h3>How the symbols stand (same price)</h3><div class="tiles" id="tTops"></div>
+   <div class="tipbox ok" id="topsTip"></div>
    <div id="keepBox"><h3>Keepsake pocket, +$<span id="keepPrice">10</span></h3>
    <p class="sub">A pocket on the base that holds your real casing, shell, broadhead or tag. Square and rectangle maps, 4 in and up.</p>
    <div class="tiles" id="tKeep"></div></div>
@@ -545,8 +548,8 @@ var SIZES={
 var KEEPSAKE_PRICE=10;
 var MAGNET_PRICE=2,LOOP_PRICE=1;   // add ons: magnets set in the back, and a ribbon loop        // fridge magnet back: the magnets and setting them in
 // the four filaments. Every map prints in these and nothing else
-var PRINT={tan:"#CDB98F",green:"#3F5637",blue:"#4F7FA8",red:"#A8262A"};
-var COLOR_NAME={tan:"Tan",green:"Green",blue:"Blue",red:"Red"};
+var PRINT={tan:"#CDB98F",green:"#3F5637",blue:"#4F7FA8",red:"#E2681F"};   // "red" is the story color: hunter orange since 4.6
+var COLOR_NAME={tan:"Tan",green:"Green",blue:"Blue",red:"Orange"};
 var COMBOS=[["green","tan"],["tan","green"],["tan","red"],["blue","tan"],["red","tan"],["tan","blue"]]; // base, words
 // real photos: these files sit next to index.html. Swap them for new ones under the same names any time
 var REAL_PHOTOS=["hero.jpg","photo2.jpg","photo3.jpg"];
@@ -1369,7 +1372,7 @@ function setUnits(u){if(u!==S.units){S.c.shotTyped="";S.c.trailTyped="";}S.units
 $("uImp").onclick=function(){setUnits("imperial");};$("uMet").onclick=function(){setUnits("metric");};
 
 // ================================================================ roads, trails, creeks, houses, woods and fields around the hunt
-var OSM={feats:[],bbox:null,busy:false,err:"",src:""};
+var OSM={feats:[],bbox:null,busy:false,more:false,ver:0,err:"",src:"",lc:false,nhd:false};
 var CATS=[
  {id:"roads",label:"Roads",one:"Road",color:"#f6ecd0"},
  {id:"trails",label:"Trails and lanes",one:"Trail",color:"#e0a640"},
@@ -1400,8 +1403,8 @@ function featName(c,t){
  if(c==="water")return /^(river|canal)$/.test(t.waterway||"")||t.water==="river"||t.waterway==="riverbank"?"River":t.water==="pond"?"Pond":"Lake or pond";
  return c==="woods"?"Woods":"Field";
 }
-function ringsFromRelation(e){
- var outs=[];(e.members||[]).forEach(function(mb){if(mb.role==="outer"&&mb.geometry)outs.push(mb.geometry.map(function(g){return [g.lat,g.lon];}));});
+function ringsFromRelation(e,role){
+ var outs=[];(e.members||[]).forEach(function(mb){if(mb.role===(role||"outer")&&mb.geometry)outs.push(mb.geometry.map(function(g){return [g.lat,g.lon];}));});
  var rings=[],guard=0;
  while(outs.length&&guard++<500){
   var r=outs.shift(),grew=true;
@@ -1410,10 +1413,32 @@ function ringsFromRelation(e){
     if(distM(o[0],en)<0.5){r=r.concat(o.slice(1));outs.splice(i,1);grew=true;break;}
     if(distM(o[o.length-1],en)<0.5){r=r.concat(o.slice().reverse().slice(1));outs.splice(i,1);grew=true;break;}}
   }
-  if(r.length>3)rings.push(r);
+  if(r.length>3&&distM(r[0],r[r.length-1])<0.5)rings.push(r);   // whole rings only: a broken one would flood the wrong side
  }
  return rings;
 }
+// ---- shapes: inside tests, cutting to the looked up box, thinning (rivers and lakes come as very big shapes)
+function pip(q,r){var y=q[0],x=q[1],inn=false;for(var i=0,j=r.length-1;i<r.length;j=i++){var a=r[i],b=r[j];if((a[0]>y)!==(b[0]>y)&&x<(b[1]-a[1])*(y-a[0])/(b[0]-a[0])+a[1])inn=!inn;}return inn;}
+function inArea(q,f){for(var i=0;i<f.g.length;i++)if(pip(q,f.g[i])){var hs=f.h||[];for(var k=0;k<hs.length;k++)if(pip(q,hs[k]))return false;return true;}return false;}
+function inBox(q,b){return q[0]>=b[0]&&q[0]<=b[2]&&q[1]>=b[1]&&q[1]<=b[3];}
+function clipRingBox(ring,b){
+ var v=ring.slice();if(v.length>1&&v[0][0]===v[v.length-1][0]&&v[0][1]===v[v.length-1][1])v.pop();
+ [[0,b[0],1],[0,b[2],-1],[1,b[1],1],[1,b[3],-1]].forEach(function(e){var ax=e[0],lim=e[1],sg=e[2],o=[];if(v.length<3){v=[];return;}
+  function ins(p){return sg>0?p[ax]>=lim:p[ax]<=lim;}
+  function cut(p,q){var t=(lim-p[ax])/(q[ax]-p[ax]);return [p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])];}
+  for(var i=0;i<v.length;i++){var cu=v[i],pr=v[(i+v.length-1)%v.length];if(ins(cu)){if(!ins(pr))o.push(cut(pr,cu));o.push(cu);}else if(ins(pr))o.push(cut(pr,cu));}
+  v=o;});
+ return v.length>=3?v:null;}
+function thinRing(v,tolM){
+ if(v.length<5)return v;var m=mPerDeg(v[0][0]);
+ function dp(pts){var keep=[],st=[[0,pts.length-1]];keep[0]=keep[pts.length-1]=1;
+  while(st.length){var se=st.pop(),a=pts[se[0]],b=pts[se[1]],dx=(b[1]-a[1])*m[1],dy=(b[0]-a[0])*m[0],Ln=Math.hypot(dx,dy),best=-1,bi=-1;
+   for(var i=se[0]+1;i<se[1];i++){var px=(pts[i][1]-a[1])*m[1],py=(pts[i][0]-a[0])*m[0],d=Ln>1e-6?Math.abs(px*dy-py*dx)/Ln:Math.hypot(px,py);if(d>best){best=d;bi=i;}}
+   if(best>tolM){keep[bi]=1;st.push([se[0],bi],[bi,se[1]]);}}
+  return pts.filter(function(_,i){return keep[i];});}
+ var k=0,far=-1;v.forEach(function(q,i){var d=distM(q,v[0]);if(d>far){far=d;k=i;}});
+ if(!k)return v;
+ var A=dp(v.slice(0,k+1)),B=dp(v.slice(k).concat([v[0]]));return A.concat(B.slice(1,-1));}
 function featsFromOverpass(j){
  var feats=[];
  (j.elements||[]).forEach(function(e){
@@ -1423,14 +1448,15 @@ function featsFromOverpass(j){
    if(c==="houses"){var la=0,lo=0;g.forEach(function(q){la+=q[0];lo+=q[1];});feats.push({id:id,cat:c,kind:"pt",g:[+(la/g.length).toFixed(6),+(lo/g.length).toFixed(6)],name:nm});}
    else if(c==="woods"||c==="fields"||(c==="water"&&!/^(river|canal)$/.test(t.waterway||""))){if(g.length>3)feats.push({id:id,cat:c,kind:"area",g:[g],name:nm});}
    else feats.push({id:id,cat:c,kind:"line",g:g,name:nm});
-  }else if(e.type==="relation"){var rs=ringsFromRelation(e);if(rs.length)feats.push({id:id,cat:c,kind:"area",g:rs,name:nm});}
+  }else if(e.type==="relation"){var rs=ringsFromRelation(e);if(rs.length){var ft={id:id,cat:c,kind:"area",g:rs,name:nm};
+    if(c==="water"||c==="woods"){var hs=ringsFromRelation(e,"inner");if(hs.length)ft.h=hs;}feats.push(ft);}}
  });
  // one road is often many short pieces with the same name: show them as one switch
  return feats;
 }
 function overpass(b){
  var bb=b[0].toFixed(5)+","+b[1].toFixed(5)+","+b[2].toFixed(5)+","+b[3].toFixed(5);
- var q='[out:json][timeout:25];(way["highway"]('+bb+');way["waterway"~"^(stream|river|creek|brook|ditch|drain|canal|riverbank)$"]('+bb+');way["building"]('+bb+');way["natural"="water"]('+bb+');way["landuse"~"^(reservoir|basin)$"]('+bb+');relation["natural"="water"]('+bb+');'+
+ var q='[out:json][timeout:25];(way["highway"]('+bb+');way["waterway"~"^(stream|river|creek|brook|ditch|drain|canal|riverbank)$"]('+bb+');way["building"]('+bb+');way["natural"="water"]('+bb+');way["landuse"~"^(reservoir|basin)$"]('+bb+');relation["natural"="water"]('+bb+')(if:count_members()<200);relation["waterway"="riverbank"]('+bb+')(if:count_members()<200);'+
    'way["landuse"~"^(forest|farmland|meadow|grass|orchard|vineyard)$"]('+bb+');way["natural"~"^(wood|scrub|grassland|heath)$"]('+bb+');'+
    'relation["landuse"~"^(forest|farmland|meadow)$"]('+bb+');relation["natural"~"^(wood|scrub)$"]('+bb+'););out geom;';
  var eps=["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
@@ -1439,7 +1465,7 @@ function overpass(b){
   return fetch(u,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:c?c.signal:undefined})
    .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
    .then(function(j){if(!j||!j.elements)throw new Error("no data");return j;});});
- var timer=setTimeout(function(){ctrls.forEach(function(c){c&&c.abort();});},30000);
+ var timer=setTimeout(function(){ctrls.forEach(function(c){c&&c.abort();});},40000);
  var any=Promise.any?Promise.any(tries):new Promise(function(res,rej){var left=tries.length;tries.forEach(function(p){p.then(res,function(){if(--left===0)rej(new Error("all failed"));});});});
  return any.then(function(j){clearTimeout(timer);ctrls.forEach(function(c){c&&c.abort();});return featsFromOverpass(j);});
 }
@@ -1453,17 +1479,147 @@ function msBuildings(b){
 }
 // OpenStreetMap misses many back roads, two tracks and buildings. Add the ones the US Census and the Microsoft
 // footprints have that OpenStreetMap does not (anything within about 12 m of a mapped one is the same thing)
-function mergeExtra(osm,extra){
- var segs={roads:[],creeks:[]},pts=[];
- function m(q){return [q[0]*111320,q[1]*111320*Math.cos(q[0]*Math.PI/180)];}
- osm.forEach(function(f){if(f.kind==="line"){var k=f.cat==="creeks"||f.cat==="water"?"creeks":"roads";for(var i=1;i<f.g.length;i++)segs[k].push([m(f.g[i-1]),m(f.g[i])]);}else if(f.cat==="houses")pts.push(m(f.g));});
+function mergeExtra(osm,extra,alias){   // alias: {id of a backup feature left out: [ids of the same thing in OpenStreetMap]}
+ var segs={roads:[],creeks:[]},pts=[];alias=alias||{};
+ var ck=null;function m(q){if(ck===null)ck=111320*Math.cos(q[0]*Math.PI/180);return [q[0]*111320,q[1]*ck];}
+ osm.forEach(function(f){if(f.kind==="line"){var k=f.cat==="creeks"||f.cat==="water"?"creeks":"roads";for(var i=1;i<f.g.length;i++)segs[k].push([m(f.g[i-1]),m(f.g[i]),f.id]);}else if(f.cat==="houses"){var q=m(f.g);q[2]=f.id;pts.push(q);}});
  function dseg(p,s){var a=s[0],b=s[1],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);}
- function near(p,list,tol){for(var i=0;i<list.length;i++)if(dseg(p,list[i])<tol)return true;return false;}
+ function near(p,list,tol){for(var i=0;i<list.length;i++)if(dseg(p,list[i])<tol)return list[i][2]||true;return false;}
+ var areas={water:osm.filter(function(f){return f.cat==="water"&&f.kind==="area";}),woods:osm.filter(function(f){return (f.cat==="woods"||f.cat==="fields")&&f.kind==="area";})};
+ function sameWater(f){ // most of this shape is water (or woods, or a field) in OpenStreetMap already
+  var wa=areas[f.cat]||[];
+  if(!wa.length)return false;var n=0,hit=0,host=null;
+  var hosts={};function tst(q){n++;for(var i=0;i<wa.length;i++)if(inArea(q,wa[i])){hit++;host=host||wa[i];if(wa[i].cat===f.cat)hosts[wa[i].id]=1;break;}}
+  f.g.forEach(function(r){var b=[1e9,1e9,-1e9,-1e9],n0=n;r.forEach(function(q){b[0]=Math.min(b[0],q[0]);b[1]=Math.min(b[1],q[1]);b[2]=Math.max(b[2],q[0]);b[3]=Math.max(b[3],q[1]);});
+   for(var i=0;i<9;i++)for(var j=0;j<9;j++){var q=[b[0]+(b[2]-b[0])*(i+0.5)/9,b[1]+(b[3]-b[1])*(j+0.5)/9];if(pip(q,r))tst(q);}
+   if(n===n0)r.forEach(tst);});
+  if(!(n>0&&hit/n>=0.6))return false;
+  alias[f.id]=Object.keys(hosts);
+  if(f.cat==="water"&&host&&GENERIC_WATER.test(host.name)&&!GENERIC_WATER.test(f.name))host.name=f.name;   // the USGS knows the name of the lake
+  return true;}
  var add=extra.filter(function(f){
-  if(f.kind==="pt")return !pts.some(function(q){var p=m(f.g);return Math.hypot(p[0]-q[0],p[1]-q[1])<15;});
+  if(f.kind==="area")return !sameWater(f);
+  if(f.kind==="pt"){var p=m(f.g),tw=pts.filter(function(q){return Math.hypot(p[0]-q[0],p[1]-q[1])<15;});if(tw.length)alias[f.id]=tw.map(function(q){return q[2];});return !tw.length;}
   var list=segs[f.cat==="creeks"?"creeks":"roads"];if(!list.length)return true;
-  var n=0,hit=0;for(var i=0;i<f.g.length;i++){n++;if(near(m(f.g[i]),list,12))hit++;}return hit/n<0.7;});
+  var n=0,hit=0,hs={};for(var i=0;i<f.g.length;i++){n++;var h=near(m(f.g[i]),list,12);if(h){hit++;if(h!==true)hs[h]=1;}}
+  if(hit/n<0.7)return true;alias[f.id]=Object.keys(hs);return false;});
  return osm.concat(add);
+}
+var GENERIC_WATER=/^(River|Canal|Pond|Lake or pond|Reservoir or pond|Water|Open water|Bay|Estuary)$/;
+// a river's middle line inside its own filled shape says nothing new: one switch for the river, with its name
+function tidyWater(feats,b,alias){
+ var areas=feats.filter(function(f){return f.cat==="water"&&f.kind==="area";});
+ if(!areas.length)return feats;
+ return feats.filter(function(f){
+  if(f.kind!=="line"||(f.cat!=="water"&&f.cat!=="creeks"))return true;
+  var n=0,inn=0,host=null;
+  for(var i=1;i<f.g.length;i++){var a=f.g[i-1],c=f.g[i],st=Math.max(1,Math.min(60,Math.round(distM(a,c)/20)));
+   for(var k=0;k<=st;k++){var q=[a[0]+(c[0]-a[0])*k/st,a[1]+(c[1]-a[1])*k/st];if(b&&!inBox(q,b))continue;n++;
+    for(var w=0;w<areas.length;w++)if(inArea(q,areas[w])){inn++;host=host||areas[w];break;}}}
+  if(!n||inn/n<0.75)return true;
+  if(host&&f.name&&!/^(River|Creek|Ditch)$/.test(f.name)&&GENERIC_WATER.test(host.name))host.name=f.name;
+  if(alias&&host)alias[f.id]=[host.id];
+  return false;});
+}
+// rivers wide enough to have two banks, lakes, ponds and reservoirs as whole shapes: the USGS water map (NHD), everywhere in the US
+var NHD="https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/";
+var NHD_NAMES={460:"River",537:"River",336:"Canal",312:"Bay",445:"Open water",398:"Lock",431:"Rapids",390:"Lake or pond",436:"Reservoir or pond",493:"Estuary"};
+function nhdWater(b){
+ var env=encodeURIComponent([b[1],b[0],b[3],b[2]].join(",")),tolM=Math.max(1.5,(b[2]-b[0])*111320/900),off=(tolM/111320).toFixed(6);
+ function url(ly,types){return NHD+ly+"/query?where="+encodeURIComponent("FTYPE IN ("+types+")")+"&geometry="+env+"&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outSR=4326&returnGeometry=true&f=geojson&outFields=OBJECTID,FTYPE,GNIS_NAME&geometryPrecision=6&maxAllowableOffset="+off;}
+ function shapes(fc,ly){var out=[];if(!fc||!fc.features)throw new Error("no shapes");
+  fc.features.forEach(function(f,i){var g=f.geometry,p=f.properties||{};if(!g)return;
+   var polys=g.type==="Polygon"?[g.coordinates]:g.type==="MultiPolygon"?g.coordinates:[],outer=[],holes=[];
+   polys.forEach(function(pl){pl.forEach(function(r,k){var c=clipRingBox(r.map(function(z){return [z[1],z[0]];}),b);if(!c)return;c=thinRing(c,tolM).map(r6);if(c.length<3)return;c.push(c[0]);(k?holes:outer).push(c);});});
+   if(!outer.length)return;
+   var ft=+(p.FTYPE||p.ftype)||0,o={id:"nhd/"+ly+"/"+(p.OBJECTID||p.objectid||i),cat:"water",kind:"area",g:outer,name:p.GNIS_NAME||p.gnis_name||NHD_NAMES[ft]||"Water"};
+   if(holes.length)o.h=holes;out.push(o);});
+  return out;}
+ var a=jget(url(9,"460,537,336,312,445,398,431"),20000).then(function(fc){return shapes(fc,9);}).catch(function(){return null;});
+ var w=jget(url(12,"390,436,493"),20000).then(function(fc){return shapes(fc,12);}).catch(function(){return null;});
+ return Promise.all([a,w]).then(function(rs){if(!rs[0]&&!rs[1])return null;return (rs[0]||[]).concat(rs[1]||[]);});
+}
+
+// ---- the land cover map: where the trees are, everywhere in the US (and the world), when OpenStreetMap is busy or
+// nobody has drawn the woods there. Fields and grass stay the tan land color: only woods print green.
+var LC_STEP=1/11132;   // one cell of the look up grid: about 10 m of latitude
+var LC_SRC=[
+ {id:"esri",mult:1,url:function(bb,w,h){return "https://ic.imagery1.arcgis.com/arcgis/rest/services/Sentinel2_10m_LandCover/ImageServer/exportImage?bbox="+bb+"&bboxSR=4326&imageSR=4326&size="+w+","+h+"&format=png&interpolation=RSP_NearestNeighbor&f=image";},
+  trees:[[53,130,33]],other:[[26,91,171],[135,209,158],[255,219,92],[237,2,42],[237,233,228],[242,250,255],[200,200,200],[239,207,168],[198,173,141]]},
+ {id:"nlcd",mult:3,url:function(bb,w,h){return "https://www.mrlc.gov/geoserver/mrlc_display/NLCD_2021_Land_Cover_L48/wms?service=WMS&version=1.1.1&request=GetMap&layers=NLCD_2021_Land_Cover_L48&styles=&bbox="+bb+"&width="+w+"&height="+h+"&srs=EPSG:4326&format=image/png";},
+  trees:[[104,170,99],[28,99,48],[181,201,142],[186,216,234]],other:[[71,107,160],[209,222,248],[221,201,201],[216,147,130],[237,0,0],[170,0,0],[178,173,163],[204,186,124],[226,226,193],[219,216,61],[170,112,40],[112,163,186]]}];
+function lcGrid(b,mult){
+ var band=Math.floor((b[0]+b[2])/2)+0.5,g;
+ for(;;mult++){var sa=LC_STEP*mult,so=LC_STEP*mult/Math.cos(band*Math.PI/180);
+  g={S:Math.floor(b[0]/sa),N:Math.ceil(b[2]/sa),W:Math.floor(b[1]/so),E:Math.ceil(b[3]/so),sa:sa,so:so,mult:mult};
+  g.rows=g.N-g.S;g.cols=g.E-g.W;if(Math.max(g.rows,g.cols)<=320)return g;}
+}
+function lcPixels(url,w,h,ms){   // the picture as RGBA numbers
+ var c=window.AbortController?new AbortController():null,t=setTimeout(function(){c&&c.abort();},ms||15000);
+ return fetch(url,{signal:c?c.signal:undefined}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.blob();}).then(function(bl){
+  clearTimeout(t);if(!/image/.test(bl.type||""))throw new Error("not a picture");
+  return new Promise(function(res,rej){var im=new Image(),u=URL.createObjectURL(bl);
+   im.onload=function(){try{var cv=document.createElement("canvas");cv.width=w;cv.height=h;var x=cv.getContext("2d",{willReadFrequently:true});x.imageSmoothingEnabled=false;x.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);res(x.getImageData(0,0,w,h).data);}catch(e){rej(e);}};
+   im.onerror=function(){URL.revokeObjectURL(u);rej(new Error("bad picture"));};im.src=u;});});
+}
+function lcTrees(d,g,src){   // 1 where the trees are. Throws when the picture is not land cover (blank, an error page)
+ var n=g.rows*g.cols,m=new Uint8Array(n),known=0;
+ function near(r,gr,bl,list){for(var k=0;k<list.length;k++){var c=list[k],a=r-c[0],b=gr-c[1],e=bl-c[2];if(a*a+b*b+e*e<=500)return true;}return false;}
+ for(var i=0;i<n;i++){var q=i*4;if(d[q+3]<128)continue;if(near(d[q],d[q+1],d[q+2],src.trees)){m[i]=1;known++;}else if(near(d[q],d[q+1],d[q+2],src.other))known++;}
+ if(known<0.5*n)throw new Error("no land cover here");
+ return m;
+}
+function lcBlobs(m,R,C,val){   // 4 connected groups of cells equal to val: {lab, sizes, edge (touches the picture's edge)}
+ var lab=new Int32Array(R*C),sizes=[0],edge=[false],st=[],n=0;
+ for(var s0=0;s0<R*C;s0++){if(m[s0]!==val||lab[s0])continue;n++;var cnt=0,ed=false;st.push(s0);lab[s0]=n;
+  while(st.length){var p=st.pop(),i=(p/C)|0,j=p-i*C;cnt++;if(i===0||j===0||i===R-1||j===C-1)ed=true;
+   if(i>0&&m[p-C]===val&&!lab[p-C]){lab[p-C]=n;st.push(p-C);}
+   if(i<R-1&&m[p+C]===val&&!lab[p+C]){lab[p+C]=n;st.push(p+C);}
+   if(j>0&&m[p-1]===val&&!lab[p-1]){lab[p-1]=n;st.push(p-1);}
+   if(j<C-1&&m[p+1]===val&&!lab[p+1]){lab[p+1]=n;st.push(p+1);}}
+  sizes.push(cnt);edge.push(ed);}
+ return {lab:lab,sizes:sizes,edge:edge};
+}
+function lcSmooth(loop){   // a loop of cell corners -> a soft outline: cut the stair steps, round the corners twice
+ var n=loop.length,mid=[],i;
+ for(i=0;i<n;i++){var a=loop[i],b=loop[(i+1)%n];mid.push([(a[0]+b[0])/2,(a[1]+b[1])/2]);}
+ var v=mid.filter(function(q,k){var a=mid[(k+n-1)%n],b=mid[(k+1)%n];return Math.abs((q[0]-a[0])*(b[1]-q[1])-(q[1]-a[1])*(b[0]-q[0]))>1e-9;});
+ if(v.length<3)return v;
+ for(var it=0;it<2;it++){var o=[];for(i=0;i<v.length;i++){var p=v[i],q2=v[(i+1)%v.length];o.push([0.75*p[0]+0.25*q2[0],0.75*p[1]+0.25*q2[1]],[0.25*p[0]+0.75*q2[0],0.25*p[1]+0.75*q2[1]]);}v=o;}
+ return v;
+}
+function lcShapes(m,g){   // the tree cells as woods shapes with their clearings
+ var R=g.rows,C=g.cols,cell=g.sa*111320,cellM2=cell*cell,minPx=Math.max(2,Math.ceil(600/cellM2)),minHole=Math.max(2,Math.ceil(900/cellM2)),p,k;
+ var bg=lcBlobs(m,R,C,0);for(p=0;p<R*C;p++)if(!m[p]&&!bg.edge[bg.lab[p]]&&bg.sizes[bg.lab[p]]<minHole)m[p]=1;   // a gap of a few trees is not a clearing
+ var fg=lcBlobs(m,R,C,1);for(p=0;p<R*C;p++)if(m[p]&&fg.sizes[fg.lab[p]]<minPx){m[p]=0;fg.lab[p]=0;}              // a few trees are not woods
+ // the edges between tree cells and open cells, walked with the trees on the right
+ var W1=C+1,E=new Uint8Array((R+1)*W1*4),DX=[1,0,-1,0],DY=[0,1,0,-1];
+ function is(i,j){return i>=0&&j>=0&&i<R&&j<C&&m[i*C+j]===1;}
+ for(var i=0;i<R;i++)for(var j=0;j<C;j++){if(!m[i*C+j])continue;
+  if(!is(i-1,j))E[(i*W1+j)*4]=1;if(!is(i,j+1))E[(i*W1+j+1)*4+1]=1;if(!is(i+1,j))E[((i+1)*W1+j+1)*4+2]=1;if(!is(i,j-1))E[((i+1)*W1+j)*4+3]=1;}
+ var per={};   // blob number -> {outer, holes}
+ for(var e0=0;e0<E.length;e0++){if(E[e0]!==1)continue;
+  var v=e0>>2,d=e0&3,loop=[],x0=v%W1,y0=(v/W1)|0,pi=d===0?y0:d===1?y0:d===2?y0-1:y0-1,pj=d===0?x0:d===1?x0-1:d===2?x0-1:x0,L=fg.lab[pi*C+pj],guard=0;
+  for(;;){E[v*4+d]=2;var x=v%W1,y=(v/W1)|0;loop.push([x,y]);v=(y+DY[d])*W1+x+DX[d];
+   var nd=-1,tr=[(d+1)&3,d,(d+3)&3];for(k=0;k<3;k++){var ev=E[v*4+tr[k]];if(ev){if(ev===1)nd=tr[k];break;}}   // the first edge that is there is the next one; back at the start means the loop is closed
+   if(nd<0||guard++>400000)break;d=nd;}
+  var A=0;for(k=0;k<loop.length;k++){var a=loop[k],b=loop[(k+1)%loop.length];A+=a[0]*b[1]-b[0]*a[1];}
+  var o=per[L]||(per[L]={outer:null,holes:[],px:fg.sizes[L],first:null});
+  if(A>0){o.outer=loop;}else o.holes.push(loop);}
+ function toLL(q){return [+(g.N*g.sa-q[1]*g.sa).toFixed(6),+(g.W*g.so+q[0]*g.so).toFixed(6)];}
+ function ring(loop){var r=thinRing(lcSmooth(loop).map(toLL),0.22*cell);if(r.length<3)return null;r.push(r[0]);return r;}
+ var first={};for(p=0;p<R*C;p++){var l=fg.lab[p];if(l&&m[p]&&first[l]===undefined)first[l]=p;}
+ var out=[];Object.keys(per).forEach(function(L){var o=per[L];if(!o.outer)return;var r=ring(o.outer);if(!r)return;
+  var fp=first[L],ft={id:"lc/"+g.mult+"/"+(g.N-((fp/C)|0))+"_"+(g.W+fp%C),cat:"woods",kind:"area",g:[r],name:"Woods",px:o.px};
+  var hs=o.holes.map(ring).filter(Boolean);if(hs.length)ft.h=hs;out.push(ft);});
+ out.sort(function(a,b){return b.px-a.px;});
+ return out.slice(0,60).map(function(f){delete f.px;return f;});
+}
+function landCover(b){   // woods shapes for the box, or null when no land cover map answered
+ function one(k){if(k>=LC_SRC.length)return Promise.resolve(null);var src=LC_SRC[k],g=lcGrid(b,src.mult);
+  var bb=[g.W*g.so,g.S*g.sa,g.E*g.so,g.N*g.sa].map(function(v){return v.toFixed(7);}).join(",");
+  return lcPixels(src.url(bb,g.cols,g.rows),g.cols,g.rows,15000).then(function(d){return lcShapes(lcTrees(d,g,src),g);}).catch(function(){return one(k+1);});}
+ return one(0);
 }
 // backup when OpenStreetMap is busy: US Census roads and USGS creeks
 function backupSources(b){
@@ -1475,12 +1631,17 @@ function backupSources(b){
   parts.forEach(function(p,k){var o=fn(f.properties||{},i+"_"+k);o.kind="line";o.g=p.map(function(c){return [+c[1].toFixed(6),+c[0].toFixed(6)];});if(o.g.length>1)out.push(o);});});return out;}
  var jobs=[2,5,8].map(function(ly){return jget(T+ly+q+"NAME,MTFCC",12000).then(function(fc){return lines(fc,function(p,i){
    var tr=/S1500|S1710|S1820|S1830/.test(p.MTFCC||"");return {id:"tiger/"+ly+"/"+i,cat:tr?"trails":"roads",name:p.NAME||(tr?"Trail":"Road")};});}).catch(function(){return null;});});
- jobs.push(jget("https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6"+q+"gnis_name",12000).then(function(fc){return lines(fc,function(p,i){return {id:"nhd/"+i,cat:"creeks",name:p.gnis_name||"Creek"};});}).catch(function(){return null;}));
+ jobs.push(jget(NHD+"6"+q+"gnis_name,ftype",12000).then(function(fc){return lines(fc,function(p,i){var o={id:"nhd/"+i,cat:"creeks",name:p.gnis_name||p.GNIS_NAME||"Creek"},ft=p.ftype||p.FTYPE;
+   if(String(ft)==="558"||/artificial/i.test(String(ft)))o.ap=1;   // the middle line the USGS draws through a wide river or a lake
+   return o;});}).catch(function(){return null;}));
  return Promise.all(jobs).then(function(rs){var ok=rs.filter(Boolean);if(!ok.length)throw new Error("backup failed");return [].concat.apply([],ok);});
 }
 function boxInside(a,b){return b&&a[0]>=b[0]&&a[1]>=b[1]&&a[2]<=b[2]&&a[3]<=b[3];}
 function boxFor(f,k){var half=f.area*0.5*k;return [f.c[0]-half/f.m[0],f.c[1]-half/f.m[1],f.c[0]+half/f.m[0],f.c[1]+half/f.m[1]];}
 var osmTimer=null,osmSeq=0;
+// OpenStreetMap can land after the backup maps did: what the customer switched on or off there stays that way
+function carryChoices(al){var ch=false;Object.keys(al).forEach(function(id){var on=S.on[id],off=S.off[id];if(!on&&!off)return;
+  al[id].forEach(function(h){if(S.on[h]||S.off[h])return;if(on)S.on[h]=1;else S.off[h]=1;ch=true;});});return ch;}
 function maybeFetchOSM(force){
  var f=frame();if(!f||!mainDone())return;
  if(!force&&(OSM.busy||boxInside(boxFor(f,1.04),OSM.bbox)))return;
@@ -1488,14 +1649,24 @@ function maybeFetchOSM(force){
  osmTimer=setTimeout(function(){
   var f2=frame();if(!f2)return;
   var half=Math.max(f2.area*0.8,350),b=[f2.c[0]-half/f2.m[0],f2.c[1]-half/f2.m[1],f2.c[0]+half/f2.m[0],f2.c[1]+half/f2.m[1]],my=++osmSeq;
-  OSM.busy=true;OSM.err="";renderCats();
-  // all three at once: OpenStreetMap, the US Census roads and creeks, the Microsoft buildings
-  var pO=overpass(b).catch(function(){return null;}),pB=backupSources(b).catch(function(){return [];}),pH=msBuildings(b).catch(function(){return [];});
-  Promise.all([pO,pB,pH]).then(function(rs){var extra=rs[1].concat(rs[2]);
-   if(!rs[0]&&!extra.length)throw new Error("nothing loaded");
-   return rs[0]?{fe:mergeExtra(rs[0],extra),src:"osm"}:{fe:mergeExtra([],extra),src:"backup"};})
-  .then(function(r){if(my!==osmSeq)return;OSM.feats=r.fe;OSM.src=r.src;OSM.bbox=b;OSM.busy=false;refresh();})
-  .catch(function(){if(my!==osmSeq)return;OSM.busy=false;OSM.err="Could not load the roads and houses right now.";renderCats();});
+  OSM.busy=true;OSM.more=false;OSM.err="";renderCats();
+  var osm=null,extra=null,state="wait",tries=0,lcOk=false,nhdOk=false;   // OpenStreetMap: wait, ok or gone
+  function update(){
+   if(my!==osmSeq)return;
+   if(state==="ok"||(extra&&extra.length)){   // what is in goes on the map now, the rest joins it when it lands
+    var al={};OSM.feats=tidyWater(mergeExtra(osm||[],extra||[],al),b,al);OSM.al=al;carryChoices(al);OSM.src=state==="ok"?"osm":"backup";OSM.lc=lcOk;OSM.nhd=nhdOk;OSM.bbox=b;OSM.busy=false;OSM.more=state==="wait"||extra===null;OSM.err="";OSM.ver=(OSM.ver||0)+1;refresh();return;}
+   if(state==="gone"&&extra!==null){OSM.busy=false;OSM.more=false;OSM.err="Could not load the roads and houses right now.";renderCats();}
+  }
+  // the quick ones: the US Census roads and USGS creeks, the Microsoft buildings, the USGS rivers and lakes
+  Promise.all([backupSources(b).catch(function(){return [];}),msBuildings(b).catch(function(){return [];}),nhdWater(b).catch(function(){return null;}),landCover(b).catch(function(){return null;})]).then(function(rs){if(my!==osmSeq)return;
+    lcOk=rs[3]!==null;nhdOk=rs[2]!==null;
+   if(rs[2]===null)rs[0].forEach(function(f){if(f.ap){f.cat="water";if(f.name==="Creek")f.name="River";}});   // no shapes came: a river's middle line prints as a wide band
+   extra=rs[0].concat(rs[1],rs[2]||[],rs[3]||[]);update();});
+  // OpenStreetMap has the woods and fields. It is often slow: ask up to three times while the customer keeps going
+  (function ask(){tries++;
+   overpass(b).then(function(fe){if(my!==osmSeq)return;osm=fe;state="ok";update();},
+    function(){if(my!==osmSeq)return;if(tries<3)setTimeout(function(){if(my===osmSeq)ask();},4000*tries);else{state="gone";update();}});
+  })();
  },force?0:600);
 }
 // ---- which ones are on the printed map, and which are switched on
@@ -1505,7 +1676,7 @@ function clipSegSq(a,b,H){var t0=0,t1=1,dx=b[0]-a[0],dy=b[1]-a[1],P=[-dx,dx,-dy,
  return [[a[0]+t0*dx,a[1]+t0*dy],[a[0]+t1*dx,a[1]+t1*dy]];}
 function frameCache(){
  var fr=frame();if(!fr){FC={key:"",inside:{},houseDef:{}};return fr;}
- var key=fr.c.join(",")+"|"+fr.area+"|"+S.c.shape+"|"+OSM.feats.length+"|"+(OSM.bbox?OSM.bbox[0]:0)+"|"+JSON.stringify([S.pts.hunter,S.pts.hit,S.pts.recovery,S.seq.trail.length,S.more,S.c.after]);
+ var key=fr.c.join(",")+"|"+fr.area+"|"+S.c.shape+"|"+S.c.size+"|"+OSM.feats.length+"|"+OSM.ver+"|"+(OSM.bbox?OSM.bbox[0]:0)+"|"+JSON.stringify([S.pts.hunter,S.pts.hit,S.pts.recovery,S.seq.trail.length,S.more,S.c.after]);
  if(FC.key===key)return fr;
  var H=fr.area/2,ins={};
  function xy(q){return [(q[1]-fr.c[1])*fr.m[1],(q[0]-fr.c[0])*fr.m[0]];}
@@ -1514,18 +1685,41 @@ function frameCache(){
   if(f.kind==="pt")ok=inTile(fr,f.g);
   else if(f.kind==="line"){for(i=1;i<f.g.length&&!ok;i++){var s=clipSegSq(xy(f.g[i-1]),xy(f.g[i]),H*0.98);
     if(s){var mid=[(s[0][0]+s[1][0])/2,(s[0][1]+s[1][1])/2];ok=needExt(S.c.shape,Math.abs(mid[0]),Math.abs(mid[1]))<=fr.area||inTile(fr,f.g[i-1])||inTile(fr,f.g[i]);}}}
-  else{f.g.forEach(function(r){if(ok)return;var b=[1e9,1e9,-1e9,-1e9];
-    for(i=0;i<r.length;i++){var v=xy(r[i]);if(Math.abs(v[0])<=H&&Math.abs(v[1])<=H){ok=true;break;}b[0]=Math.min(b[0],v[0]);b[1]=Math.min(b[1],v[1]);b[2]=Math.max(b[2],v[0]);b[3]=Math.max(b[3],v[1]);}
-    if(!ok&&b[0]<0&&b[2]>0&&b[1]<0&&b[3]>0)ok=true;});}
+  else{   // a shape is on the map when a corner or an edge of it is, or when the map sits inside it (a lake all around)
+   ok=f.g.some(function(r){var v0=null,v1;for(i=0;i<r.length;i++){v1=xy(r[i]);if(Math.abs(v1[0])<=H&&Math.abs(v1[1])<=H)return true;if(v0&&clipSegSq(v0,v1,H))return true;v0=v1;}
+    return r.length>2&&!!clipSegSq(xy(r[r.length-1]),xy(r[0]),H);})||inArea(fr.c,f);}
   if(ok)ins[f.id]=1;
  });
- // houses: the 12 nearest the middle that are not sitting right on the hunt start switched on
- var story=storyPts(),hd={};
- OSM.feats.filter(function(f){return f.cat==="houses"&&ins[f.id]&&story.every(function(q){return distM(f.g,q)>0.06*H;});})
-  .sort(function(a,b){return distM(a.g,fr.c)-distM(b.g,fr.c);}).slice(0,DEF_HOUSES).forEach(function(f){hd[f.id]=1;});
+ // houses: the ones nearest the middle that have room start switched on. Room means clear of the hunt's symbols and lines,
+ // a house width from the next house, and on dry land, so a farm yard or a town never buries the story
+ var story=storyPts(),segs=storySegs(),hd={},got=[],hr=houseRoom(fr.area,modelMM());
+ var wet=OSM.feats.filter(function(f){return f.cat==="water"&&f.kind==="area"&&ins[f.id];});
+ OSM.feats.filter(function(f){return f.cat==="houses"&&ins[f.id];}).sort(function(a,b){return distM(a.g,fr.c)-distM(b.g,fr.c);}).forEach(function(f){
+  if(got.length>=hr.max)return;
+  if(story.some(function(q){return distM(f.g,q)<hr.pt;})||segs.some(function(sg){return segDistM(f.g,sg[0],sg[1])<hr.seg;}))return;
+  if(got.some(function(q){return distM(f.g,q)<hr.apart;})||wet.some(function(w){return inArea(f.g,w);}))return;
+  got.push(f.g);hd[f.id]=1;});
  FC={key:key,inside:ins,houseDef:hd};return fr;
 }
 function inFrame(f){return !!FC.inside[f.id];}
+// TrophyTerrain house_room: how much room a house symbol needs on a map this size (meters on the ground)
+function houseRoom(area,M){var u=symUnit(M),k=area/M;return {pt:0.9*u*k,seg:0.45*u*k,apart:1.5*u*k,max:Math.round(clamp(M/17,4,DEF_HOUSES))};}
+function segDistM(q,a,b){var m=mPerDeg(q[0]),ax=(a[1]-q[1])*m[1],ay=(a[0]-q[0])*m[0],bx=(b[1]-q[1])*m[1],by=(b[0]-q[0])*m[0],dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy,t=L?clamp(-(ax*dx+ay*dy)/L,0,1):0;return Math.hypot(ax+t*dx,ay+t*dy);}
+function storySegs(){ // the lines of the story: every shot, every blood trail, the walk in, the pack out and the boat ride
+ var p=S.pts,out=[];function add(path){for(var i=1;i<path.length;i++)if(path[i-1]&&path[i])out.push([path[i-1],path[i]]);}
+ if(p.hunter&&p.hit)add([p.hunter,p.hit]);
+ ["trail","hike_in","hike_out","boat"].forEach(function(id){add(seqPath(id));});
+ S.more.animals.forEach(function(a){var sp=shooterPt(a.by);if(sp&&a.hit)add([sp,a.hit]);if(a.after==="trail"&&a.hit&&a.recovery)add([a.hit].concat(a.trail||[],[a.recovery]));});
+ return out;}
+// which ground prints woods green. Fields and grass are never green: with woods on the map only they are, and when
+// the maps know there are none here (or the customer switched them all off) nothing is. Only when no map could say
+// where the woods are does the whole map print as woods, the way it always did.
+function treesMode(nOn){
+ if(nOn)return "woods";
+ if(S.catsOff.woods)return "none";
+ if(OSM.lc||OSM.feats.some(function(f){return f.cat==="woods"&&inFrame(f);}))return "none";
+ return "everywhere";
+}
 function defOn(f){return f.cat!=="houses"||!!FC.houseDef[f.id];}
 function featOn(f){if(S.catsOff[f.cat])return false;return S.on[f.id]?true:S.off[f.id]?false:defOn(f);}
 function shown(c){return OSM.feats.filter(function(f){return f.cat===c&&inFrame(f);});}
@@ -1565,8 +1759,8 @@ function drawFeats(){
    ly.on("click",tap);ly.addTo(featLayer);return;
   }
   if(f.kind==="area"){
-   L.polygon(f.g,{stroke:false,fillColor:col,fillOpacity:on?0.33:0,interactive:false}).addTo(featLayer);
-   f.g.forEach(function(r){var e=L.polyline(r,on?{color:col,weight:3.5,opacity:.95}:{color:"#9aa0a6",weight:2,opacity:.8,dashArray:"4 7"});e.options.interactive=live;e.on("click",tap);e.addTo(featLayer);});
+   L.polygon(f.h?f.g.concat(f.h):f.g,{stroke:false,fillColor:col,fillOpacity:on?0.33:0,interactive:false}).addTo(featLayer);
+   (f.h?f.g.concat(f.h):f.g).forEach(function(r){var e=L.polyline(r,on?{color:col,weight:3.5,opacity:.95}:{color:"#9aa0a6",weight:2,opacity:.8,dashArray:"4 7"});e.options.interactive=live;e.on("click",tap);e.addTo(featLayer);});
    return;
   }
   if(on)L.polyline(f.g,{color:"#101214",weight:f.cat==="roads"?9:7,opacity:.55,interactive:false}).addTo(featLayer);
@@ -1588,14 +1782,15 @@ function renderCats(){
  if(!mainDone())m.textContent="Mark your hunt first (step 3).";
  else if(OSM.busy)m.textContent="Looking up the roads, houses, creeks and woods around your hunt...";
  else if(OSM.err){m.innerHTML=esc(OSM.err)+' You can draw them below, or leave it and I will add them when I build your map. <a id="osmRetry" style="cursor:pointer;text-decoration:underline">Try again</a>';$("osmRetry").onclick=function(){maybeFetchOSM(true);};}
- else if(OSM.src==="backup")m.textContent="Roads, creeks and buildings loaded from the backup maps. Woods were not available: add yours below, or I will add them when I build it.";
+ else if(OSM.more&&OSM.src==="backup"){m.className="omsg busy";m.textContent=OSM.lc?"Roads, water, woods and buildings are in. Still loading the trails and the rest...":"Roads, water and buildings are in. Still loading the woods and fields...";}
+ else if(OSM.src==="backup"){m.innerHTML=(OSM.lc?'Roads, water, woods and buildings are in. The trail map did not answer: add a trail below if yours is missing.':'Roads, water and buildings are in. The woods map did not answer: add your woods below, or I will add them when I build it.')+' <a id="osmRetry" style="cursor:pointer;text-decoration:underline">Try again</a>';$("osmRetry").onclick=function(){maybeFetchOSM(true);};}
  else if(OSM.bbox)m.textContent="";
  else m.textContent="";
  CATS.forEach(function(c){
   var list=shown(c.id),drawn=S.drawn[c.id]||[],st=catState(c.id);
   var d=el("div","cat"+(open[c.id]?" open":""));d.dataset.c=c.id;
   var hd=el("div","hd"),sw=el("span","sw");sw.style.background=c.color;hd.appendChild(sw);
-  var note=st.total?(st.state==="off"?"all off":st.n+" on your map"):(c.id==="woods"&&!S.catsOff.woods?"none mapped, so the whole map prints as woods":"none found here");
+  var note=st.total?(st.state==="off"?"all off":st.n+" on your map"):(c.id==="woods"&&treesMode(0)==="everywhere"?"none mapped, so the whole map prints as woods":c.id==="woods"?"none here, the land prints tan":"none found here");
   hd.appendChild(el("span","nm",esc(c.label)+"<small>"+esc(note)+"</small>"));
   if(st.total)hd.appendChild(el("span","ex",open[c.id]?"▲":"▼"));
   var tg=el("button","tog "+(st.state==="off"?"":st.state==="part"?"on part":"on"));tg.setAttribute("aria-label",c.label+(st.state==="off"?" off":" on"));
@@ -1934,7 +2129,8 @@ function drawStory(ctx,P,fr,M,Lo,houses,col){
  function occDisc(x,y,r){var q=OQ(x,y);ox.beginPath();ox.arc(q[0],q[1],(r+gap)*K,0,Math.PI*2);ox.fill();}
  function occLine(a,b,w){var q=OQ(a[0],a[1]),r=OQ(b[0],b[1]);ox.lineWidth=(w+2*gap)*K;ox.beginPath();ox.moveTo(q[0],q[1]);ox.lineTo(r[0],r[1]);ox.stroke();}
  function sprFree(pl){var a=pl.o.px;for(var i=0;i<a.length;i+=6){var q=sprPt(pl,a[i],a[i+1]);if(!free(q[0],q[1]))return false;}return true;}
- function discFree(x,y,r){if(!free(x,y))return false;for(var k=1;k<=3;k++)for(var g=0;g<16;g++){var t=g*Math.PI/8;if(!free(x+r*k/3*Math.cos(t),y+r*k/3*Math.sin(t)))return false;}return true;}
+ function discFree(x,y,r){if(!free(x,y))return false;   // sampled close enough to catch a sliver of overlap, like the program's cell by cell test
+  for(var k=1;k<=4;k++)for(var g=0,n=12*k;g<n;g++){var t=g*2*Math.PI/n;if(!free(x+r*k/4*Math.cos(t),y+r*k/4*Math.sin(t)))return false;}return true;}
  function put(pl){var q=P(pl.x,pl.y),o=pl.o;ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(-pl.rot);if(pl.mir)ctx.scale(-1,1);ctx.drawImage(o.cv,o.ox*s,-(o.oy+o.h)*s,o.w*s,o.h*s);ctx.restore();}
  function firstFree(a,b){var L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(var t=0;t<L;t+=cs){var x=a[0]+(b[0]-a[0])*t/L,y=a[1]+(b[1]-a[1])*t/L;if(!taken(x,y))return [x,y];}return b;}
  function ringAt(x,y,kind){var ho=spr(cls,"head_"+kind,col);if(ho&&ho.ready)put({o:ho,x:x,y:y-0.02*rr,rot:0,mir:false});
@@ -2063,7 +2259,7 @@ function renderPreview(){
  if(fr&&storyPts().length>=1){
   var k=fr.area/M,G=function(ll){return P(M/2+(ll[1]-fr.c[1])*fr.m[1]/k,M/2+(ll[0]-fr.c[0])*fr.m[0]/k);};
   var woods=[],fields=[],creeks=[],roads=[],trails=[],houses=[],lakes=[],rivers=[];
-  OSM.feats.forEach(function(f){if(!inFrame(f)||!featOn(f))return;if(f.cat==="water"){(f.kind==="area"?lakes:rivers).push(f.g);return;}({woods:woods,fields:fields,creeks:creeks,roads:roads,trails:trails,houses:houses})[f.cat].push(f.g);});
+  OSM.feats.forEach(function(f){if(!inFrame(f)||!featOn(f))return;if(f.cat==="water"){if(f.kind==="area")lakes.push(f.h?f.g.concat(f.h):f.g);else rivers.push(f.g);return;}({woods:woods,fields:fields,creeks:creeks,roads:roads,trails:trails,houses:houses})[f.cat].push(f.g);if(f.cat==="woods"&&f.h)f.h.forEach(function(r){fields.push([r]);});});
   if(!S.catsOff.woods)S.drawn.woods.forEach(function(g){woods.push([g]);});
   if(!S.catsOff.fields)S.drawn.fields.forEach(function(g){fields.push([g]);});
   if(!S.catsOff.creeks)S.drawn.creeks.forEach(function(g){creeks.push(g);});
@@ -2073,7 +2269,7 @@ function renderPreview(){
   var line=function(g){var pts=smoothPts(g.map(G),8);ctx.beginPath();pts.forEach(function(p,i){i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);});ctx.stroke();};   // smoothed like the print
   ctx.fillStyle=COL.woods;
   if(woods.length)woods.forEach(function(r){poly(r);ctx.fill("evenodd");});
-  else if(!S.catsOff.woods)ctx.fillRect(tb[0][0],tb[0][1],TW,TW);
+  else if(treesMode(0)==="everywhere")ctx.fillRect(tb[0][0],tb[0][1],TW,TW);
   ctx.fillStyle=COL.land;fields.forEach(function(r){poly(r);ctx.fill("evenodd");});
   // shading and topo lines from the real ground
   var dkey=fr.c.join(",")+"|"+fr.area+"|"+(DEM.box?DEM.box[0]:0)+"|"+M+"|"+c.shape;
@@ -2095,7 +2291,7 @@ function renderPreview(){
     (topoOn()?demCache.segs:[]).forEach(function(sg){ctx.lineWidth=(sg[2]?0.75:0.525)*s;ctx.beginPath();ctx.moveTo(tb[0][0]+(sg[0][0]+0.5)*pxc+lay[1],tb[0][1]+(sg[0][1]+0.5)*pxc+lay[1]);ctx.lineTo(tb[0][0]+(sg[1][0]+0.5)*pxc+lay[1],tb[0][1]+(sg[1][1]+0.5)*pxc+lay[1]);ctx.stroke();});});}
   ctx.lineCap="round";ctx.lineJoin="round";
   var kmm=M/fr.area,roadW=Math.max(4*kmm,0.6),creekW=Math.max(3*kmm,0.8),riverW=Math.max(10*kmm,1.6);   // mm on the print, same rule as TrophyTerrain
-  ctx.fillStyle=COL.water;lakes.forEach(function(r){poly(r);ctx.fill("evenodd");});   // lakes and ponds, filled blue
+  ctx.fillStyle=COL.water;lakes.forEach(function(r){poly(r);ctx.fill("evenodd");});   // rivers, lakes and ponds filled blue in their whole shape, islands left as land
   ctx.strokeStyle="rgba(0,0,0,.28)";ctx.lineWidth=(roadW+0.5)*s;roads.forEach(line);trails.forEach(line);
   ctx.strokeStyle=COL.road;ctx.lineWidth=roadW*s;roads.forEach(line);trails.forEach(line);
   ctx.strokeStyle=COL.water;ctx.lineWidth=creekW*s;creeks.forEach(line);ctx.lineWidth=riverW*s;rivers.forEach(line);
@@ -2154,13 +2350,21 @@ function renderCamp(){
  if(S.pts.camp||S.seq.hike_in.length||S.seq.hike_out.length)$("moreStory").open=true;
 }
 var KEEP_SVG={
- none:'<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="16" fill="none" stroke="#8f1f22" stroke-width="5"/><path d="M19 41 41 19" stroke="#8f1f22" stroke-width="5"/></svg>',
- rifle:'<svg viewBox="0 0 60 60"><path d="M8 24h30l6 3h6l4 2v2l-4 2h-6l-6 3H8z" fill="#8f1f22"/><rect x="6" y="23" width="4" height="14" rx="1" fill="#8f1f22"/></svg>',
- shotgun:'<svg viewBox="0 0 60 60"><rect x="16" y="20" width="34" height="20" rx="3" fill="#8f1f22"/><rect x="8" y="18" width="10" height="24" rx="2" fill="#5c1416"/><rect x="5" y="16" width="4" height="28" rx="1" fill="#5c1416"/></svg>',
- broadhead:'<svg viewBox="0 0 60 60"><path d="M54 30 30 18 34 30 30 42z" fill="#8f1f22"/><rect x="8" y="27" width="24" height="6" rx="2" fill="#8f1f22"/></svg>',
- tag:'<svg viewBox="0 0 60 60"><path d="M10 16h30l12 14-12 14H10z" fill="#8f1f22"/><circle cx="40" cy="30" r="4" fill="#CDB98F"/><rect x="15" y="24" width="16" height="3" fill="#CDB98F"/><rect x="15" y="31" width="12" height="3" fill="#CDB98F"/></svg>'};
-var SHELF_SVG='<svg viewBox="0 0 60 60"><rect x="14" y="10" width="32" height="32" rx="4" fill="#8f1f22"/><circle cx="30" cy="19" r="3.6" fill="#CDB98F"/><path d="M30 22v5" stroke="#CDB98F" stroke-width="3" stroke-linecap="round"/><rect x="6" y="45" width="48" height="5" rx="2" fill="#5c1416"/></svg>';
-var HANG_SVG='<svg viewBox="0 0 60 60"><path d="M30 17C22 6 24 2 30 2s8 4 0 15" fill="none" stroke="#c0392b" stroke-width="2.6" stroke-linecap="round"/><circle cx="30" cy="22" r="6.5" fill="#8f1f22"/><circle cx="30" cy="22" r="2.8" fill="#CDB98F"/><rect x="12" y="26" width="36" height="30" rx="4" fill="#8f1f22"/></svg>';
+ none:'<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="16" fill="none" stroke="#C4520F" stroke-width="5"/><path d="M19 41 41 19" stroke="#C4520F" stroke-width="5"/></svg>',
+ rifle:'<svg viewBox="0 0 60 60"><path d="M8 24h30l6 3h6l4 2v2l-4 2h-6l-6 3H8z" fill="#C4520F"/><rect x="6" y="23" width="4" height="14" rx="1" fill="#C4520F"/></svg>',
+ shotgun:'<svg viewBox="0 0 60 60"><rect x="16" y="20" width="34" height="20" rx="3" fill="#C4520F"/><rect x="8" y="18" width="10" height="24" rx="2" fill="#7A3410"/><rect x="5" y="16" width="4" height="28" rx="1" fill="#7A3410"/></svg>',
+ broadhead:'<svg viewBox="0 0 60 60"><path d="M54 30 30 18 34 30 30 42z" fill="#C4520F"/><rect x="8" y="27" width="24" height="6" rx="2" fill="#C4520F"/></svg>',
+ tag:'<svg viewBox="0 0 60 60"><path d="M10 16h30l12 14-12 14H10z" fill="#C4520F"/><circle cx="40" cy="30" r="4" fill="#CDB98F"/><rect x="15" y="24" width="16" height="3" fill="#CDB98F"/><rect x="15" y="31" width="12" height="3" fill="#CDB98F"/></svg>'};
+var SHELF_SVG='<svg viewBox="0 0 60 60"><rect x="14" y="10" width="32" height="32" rx="4" fill="#C4520F"/><circle cx="30" cy="19" r="3.6" fill="#CDB98F"/><path d="M30 22v5" stroke="#CDB98F" stroke-width="3" stroke-linecap="round"/><rect x="6" y="45" width="48" height="5" rx="2" fill="#7A3410"/></svg>';
+var HILL='<path d="M2 48L58 26V58H2Z" fill="#8c7a50"/>';
+var TOPS=[["steps","Small steps","Most popular. Flat tops that step down a hill",'<svg viewBox="0 0 60 60">'+HILL+'<path d="M12 44.1L48 29.9V21.9H36V26.6H24V31.3H12Z" fill="#C4520F"/></svg>'],
+ ["flat","One flat top","Each symbol flat. Stands taller on a steep hill",'<svg viewBox="0 0 60 60">'+HILL+'<path d="M12 44.1L48 29.9V21.9H12Z" fill="#C4520F"/></svg>'],
+ ["land","Follow the land","Every symbol hugs the ground",'<svg viewBox="0 0 60 60">'+HILL+'<path d="M12 44.1L48 29.9V21.9L12 36.1Z" fill="#C4520F"/></svg>']];
+var TOPS_TIP={steps:"Your main symbols get clean flat tops that step down a slope, so none stands like a tower on a steep hill. Houses, the trail and the other small marks follow the land.",
+ flat:"Every symbol gets one flat top. On a steep hill the low side stands taller.",
+ land:"Every symbol follows the ground, the same height everywhere."};
+function topsOf(c){return TOPS_TIP[c.tops]?c.tops:"steps";}
+var HANG_SVG='<svg viewBox="0 0 60 60"><path d="M30 17C22 6 24 2 30 2s8 4 0 15" fill="none" stroke="#E2681F" stroke-width="2.6" stroke-linecap="round"/><circle cx="30" cy="22" r="6.5" fill="#C4520F"/><circle cx="30" cy="22" r="2.8" fill="#CDB98F"/><rect x="12" y="26" width="36" height="30" rx="4" fill="#C4520F"/></svg>';
 function shapeSvg(sh){var o=tileOutline(sh,100).map(function(q){return q[0]+","+(100-q[1]);}).join(" ");
  return '<svg viewBox="-12 -12 124 124"><polygon points="'+o+'" fill="#3F5637" stroke="#CDB98F" stroke-width="7" stroke-linejoin="round"/></svg>';}
 function baseSizeText(k){var b=curLayout(k).bb;return fmtPair(b[2]-b[0],b[3]-b[1])+" with the base";}
@@ -2199,6 +2403,9 @@ function renderStyle(){
  var ht=$("hangTip");ht.textContent="";ht.className="tipbox";
  if(orn){ht.className="tipbox ok";ht.textContent="The loop leans out at an angle, right over the balance point of your map, so it hangs straight up and down. Your hills stay full height.";}
  else if(c.magnet){ht.className="tipbox ok";ht.textContent="Magnets are set into the back for you, +$"+MAGNET_PRICE+".";}
+ box=$("tTops");box.innerHTML="";
+ TOPS.forEach(function(a){box.appendChild(tile({svg:a[3],label:a[1],note:a[2],on:topsOf(c)===a[0],click:pick("tops",a[0])}));});
+ $("topsTip").textContent=TOPS_TIP[topsOf(c)]+" On level ground all three look the same.";
  $("keepBox").style.display=(rect&&!orn)?"":"none";$("keepPrice").textContent=KEEPSAKE_PRICE;
  box=$("tKeep");box.innerHTML="";
  KEEPS.forEach(function(a){box.appendChild(tile({svg:KEEP_SVG[a[0]],label:a[1],note:a[0]==="none"?"":"+$"+KEEPSAKE_PRICE,on:c.keep===a[0],click:pick("keep",a[0])}));});
@@ -2223,7 +2430,7 @@ function landText(){
  if(n.roads+n.trails)t.push((n.roads+n.trails)+" road"+(n.roads+n.trails>1?"s and lanes":""));
  if(n.water)t.push(n.water+" river"+(n.water>1?"s, lakes or ponds":", lake or pond"));if(n.creeks)t.push(n.creeks+" creek"+(n.creeks>1?"s":""));
  var h=n.houses+S.drawn.houses.length-(S.catsOff.houses?0:0);if(n.houses)t.push(n.houses+" building"+(n.houses>1?"s":""));
- t.push(S.catsOff.woods?"no woods":(n.woods?"woods":"all woods"));
+ var tm=treesMode(n.woods);t.push(tm==="woods"?"woods":tm==="none"?"no woods":"all woods");
  return t.join(", ");
 }
 function renderSend(){
@@ -2236,6 +2443,7 @@ function renderSend(){
  li.push("<b>"+esc(sizeLabel(c.size))+" "+esc(nameOf(SHAPES,c.shape).toLowerCase())+"</b>, "+esc(comboText())+(p.magnet?", fridge magnet":"")+(isLoop()?", ribbon loop":"")+(p.keep?", "+esc(nameOf(KEEPS,c.keep).toLowerCase())+" pocket":""));
  li.push("Words: <b>"+esc((pl.l1&&pl.l1.got)||defaultTitle())+"</b>"+(pl.l2&&pl.l2.got?" / <b>"+esc(pl.l2.got)+"</b>":""));
  if(fr)li.push("Shows "+esc(fmtDist(fr.area))+" across: "+esc(landText()));
+ if(topsOf(c)!=="steps")li.push("Symbols: "+(topsOf(c)==="flat"?"one flat top each":"follow the land"));
  $("review").innerHTML=li.map(function(x){return "<li>"+x+"</li>";}).join("");
  $("tLine1").textContent=sizeLabel(c.size)+" "+nameOf(SHAPES,c.shape).toLowerCase();
  $("tVal1").innerHTML="$"+p.map+(p.reg>p.map?' <s style="opacity:.6">$'+p.reg+"</s>":"");
@@ -2274,10 +2482,12 @@ function sceneForJob(fr){
   if(k===0)return null;
   var A=dp(v.slice(0,k+1),1.2),B=dp(v.slice(k).concat([v[0]]),1.2);v=A.concat(B.slice(1));
   if(v.length<4)return null;return v.map(toLL);}
- var out={woods:[],fields:[],creeks:[],roads:[],houses:[],water:[],rivers:[]};
+ var out={woods:[],fields:[],creeks:[],roads:[],houses:[],water:[],rivers:[],islands:[]};
  OSM.feats.forEach(function(f){if(!inFrame(f)||!featOn(f))return;
   if(f.cat==="houses"){out.houses.push(f.g);return;}
-  if(f.kind==="area"){f.g.forEach(function(r){var cp=clipPoly(r);if(cp)out[f.cat].push(cp);});return;}
+  if(f.kind==="area"){f.g.forEach(function(r){var cp=clipPoly(r);if(cp)out[f.cat].push(cp);});
+   if(f.cat==="water"&&f.h)f.h.forEach(function(r){var cp=clipPoly(r);if(cp)out.islands.push(cp);});
+   if(f.cat==="woods"&&f.h)f.h.forEach(function(r){var cp=clipPoly(r);if(cp)out.fields.push(cp);});return;}
   clipLine(f.g).forEach(function(p){out[f.cat==="trails"?"roads":f.cat==="water"?"rivers":f.cat].push(p);});});
  ["woods","fields"].forEach(function(k){if(!S.catsOff[k])S.drawn[k].forEach(function(g){var cp=clipPoly(g.slice(0,-1));if(cp)out[k].push(cp);});});
  ["creeks","roads"].forEach(function(k){if(!S.catsOff[k])S.drawn[k].forEach(function(g){clipLine(g).forEach(function(p){out[k].push(p);});});});
@@ -2299,9 +2509,9 @@ function buildJob(){
  if(typedDist("shotTyped"))job.shot_dist=typedDist("shotTyped");
  if(typedDist("trailTyped"))job.trail_dist=typedDist("trailTyped");
  var sc=sceneForJob(fr);
- job.woods=sc.woods;job.fields=sc.fields;job.creeks=sc.creeks;job.roads=sc.roads;job.water=sc.water;job.rivers=sc.rivers;
+ job.woods=sc.woods;job.fields=sc.fields;job.creeks=sc.creeks;job.roads=sc.roads;job.water=sc.water;job.rivers=sc.rivers;if(sc.islands.length)job.islands=sc.islands;
  job.props=sc.houses.map(function(h){return {type:"cabin",at:h};});
- job.trees=sc.woods.length?"woods":(S.catsOff.woods?"none":"everywhere");
+ job.trees=treesMode(sc.woods.length);
  var hike=S.seq.hike_in.length||S.seq.hike_out.length||S.seq.boat.length;
  if(p.camp){job.camp=p.camp;job.camp_icon=c.camp_icon;}
  if(p.camp||hike){job.hike_in=S.seq.hike_in;job.hike_out=S.seq.hike_out;job.show_hike=true;}else job.show_hike=false;
@@ -2310,9 +2520,11 @@ function buildJob(){
  if(S.more.hunters.length)job.more_hunters=S.more.hunters.map(function(h){return {at:h.pt,role:h.role,setup:h.role==="shooter"?h.setup:"weapon",weapon:h.weapon};});
  if(S.more.animals.length)job.more_animals=S.more.animals.map(function(a){return {animal:a.kind,hit:a.hit,recovery:a.after==="dropped"?null:a.recovery,trail:a.after==="trail"?a.trail:[],after:a.after,by:a.by};});
  // the land is in the order as the customer saw it. TrophyTerrain only looks it up itself when the page never got it
- job.osm={auto:!OSM.bbox,source:"page4"+(OSM.src==="backup"?" backup":""),off:Object.keys(S.off),cats_off:Object.keys(S.catsOff)};
+ job.symbol_tops=topsOf(c);
+ var have=[];if(OSM.src==="osm"||OSM.lc)have.push("woods");if(OSM.src==="osm")have.push("fields");if(OSM.src==="osm"||OSM.nhd)have.push("water");
+ job.osm={auto:!OSM.bbox,source:"page4"+(OSM.src==="backup"?" backup":""),have:have,off:Object.keys(S.off),cats_off:Object.keys(S.catsOff)};
  var pr=price();
- job.customer={name:$("cname").value.trim(),notes:$("notes").value.trim(),keepsake_item:Lo.keep?c.keep:"none",size:c.size,price:pr.total,hang:orn?"loop":(c.magnet?"magnet":"shelf"),base_text:(plan.items||[]).map(function(i){return i.t;}),placed_by:"Hunt Builder 4.5"};
+ job.customer={name:$("cname").value.trim(),notes:$("notes").value.trim(),keepsake_item:Lo.keep?c.keep:"none",size:c.size,price:pr.total,hang:orn?"loop":(c.magnet?"magnet":"shelf"),base_text:(plan.items||[]).map(function(i){return i.t;}),tops:topsOf(c),placed_by:"Hunt Builder 4.6"};
  return {job:job,plan:plan,price:pr};
 }
 function b64url(bytes){var bin="";for(var i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
@@ -2490,7 +2702,7 @@ function stepEnter(n){
  if(n===4||n===5)fitMapToFrame();
 }
 $("helpBtn").onclick=function(){
- modal('<h2>How it works</h2><ul><li><b>Pins in onX, Google Earth or a GPS?</b> Tap Import pins on step 2 and pick the file. They go on the map for you.</li><li><b>Made a mistake?</b> Tap Undo on the map. Every tap undoes one thing.</li><li><b>Move a pin:</b> press on it and drag.</li><li><b>Bend the blood trail:</b> drag one of the small dots on the line, or tap along the trail.</li><li><b>Remove something:</b> tap it, then Remove.</li><li><b>Roads and houses:</b> bright ones get printed. Tap one to turn it on or off.</li><li><b>Nothing is charged here.</b> You get a proof picture first.</li></ul><p class="sub">Stuck? Message <a href="https://www.instagram.com/'+SHOP_IG+'/" target="_blank" rel="noopener">@'+SHOP_IG+'</a> on Instagram.</p><div class="row"><button class="btn go" id="mClose">Got it</button></div>');
+ modal('<h2>How it works</h2><ul><li><b>Pins in onX, Google Earth or a GPS?</b> Tap Import pins on step 2 and pick the file. They go on the map for you.</li><li><b>Made a mistake?</b> Tap Undo on the map. Every tap undoes one thing.</li><li><b>Move a pin:</b> press on it and drag.</li><li><b>Bend the blood trail:</b> drag one of the small dots on the line, or tap along the trail.</li><li><b>Remove something:</b> tap it, then Remove.</li><li><b>Roads and houses:</b> bright ones get printed. Tap one to turn it on or off.</li><li><b>Colors:</b> woods print green, water blue, your hunt orange. Fields, grass and everything else print tan.</li><li><b>Nothing is charged here.</b> You get a proof picture first.</li></ul><p class="sub">Stuck? Message <a href="https://www.instagram.com/'+SHOP_IG+'/" target="_blank" rel="noopener">@'+SHOP_IG+'</a> on Instagram.</p><p class="sub" style="font-size:12.5px;opacity:.75">Map data: OpenStreetMap contributors, USGS, US Census Bureau, Microsoft building footprints, land cover by Esri and Impact Observatory. Pictures from above: Esri, Maxar.</p><div class="row"><button class="btn go" id="mClose">Got it</button></div>');
  $("mClose").onclick=closeModal;
 };
 
@@ -2503,7 +2715,7 @@ $("helpBtn").onclick=function(){
  var hp=$("heroPics"),fb=["s8","orn_hex","pocket"];
  REAL_PHOTOS.forEach(function(src,i){var f=el("figure",i===0?"wide":""),im=el("img");im.alt="A finished Hunt Story Map";im.loading="lazy";
   im.onerror=function(){im.onerror=null;im.className="fit";im.src=PHOTOS[fb[i]]||"";if(i===0)$("picCap").textContent="";};im.src=src;f.appendChild(im);hp.appendChild(f);});
- $("picCap").textContent="Real prints from my shop. Your map comes in tan, green, blue and red.";
+ $("picCap").textContent="Real prints from my shop. Your map comes in tan, green, blue and orange.";
  var saved=loadSaved(),has=saved&&(saved.S.pts.hunter||saved.S.step>1);
  if(saved&&saved.f){FORM_IDS.forEach(function(id){if(saved.f[id]!=null)$(id).value=saved.f[id];});}
  if(has){
@@ -2517,7 +2729,7 @@ $("helpBtn").onclick=function(){
  window.addEventListener("resize",function(){if(map)map.invalidateSize();if(S.step>=1)navState();});
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(schedulePreview);
  renderPreview();
- window.__hsm={storyPNG:storyPNG,get S(){return S;},set S(v){S=v;},get map(){return map;},OSM:OSM,DEM:DEM,go:go,refresh:refresh,commit:commit,frame:frame,buildJob:buildJob,encode:encode,parseCoords:parseCoords,wordsPlan:wordsPlan,curLayout:curLayout,textW:textW,undo:undo,redo:redo,initMap:initMap};
+ window.__hsm={storyPNG:storyPNG,lc:{grid:lcGrid,shapes:lcShapes,trees:lcTrees,src:LC_SRC,cover:landCover},treesMode:function(n){frameCache();return treesMode(n);},inFrame:function(f){frameCache();return inFrame(f);},featOn:featOn,get S(){return S;},set S(v){S=v;},get map(){return map;},OSM:OSM,DEM:DEM,go:go,refresh:refresh,commit:commit,frame:frame,buildJob:buildJob,encode:encode,parseCoords:parseCoords,wordsPlan:wordsPlan,curLayout:curLayout,textW:textW,undo:undo,redo:redo,initMap:initMap};
 })();
 })();
 </script>
