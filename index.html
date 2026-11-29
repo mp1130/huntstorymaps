@@ -390,7 +390,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
    <div class="legend"><span><i></i>On your map</span><span><i class="off"></i>Left off</span></div>
    <div class="omsg" id="osmMsg"></div>
    <div id="cats"></div>
-   <h3>Missing something? Add it</h3>
+   <h3>See something on the satellite that is not here? Add it</h3>
    <div class="row" id="drawBtns"></div>
    <p class="tip" id="drawTip"></p>
   </div>
@@ -494,6 +494,18 @@ window.HSM_SPR={"s":{"u":8.5,"w":0.952,"i":{"weapon_bow":["data:image/png;base64
 var ICONS=window.HSM_ICONS||{},PHOTOS=window.HSM_PHOTOS||{};
 
 // ================================================================ settings Michael can change
+// visit counts: how many people open the page, where they came from and how far they get. A random visitor
+// number only, no names, no location. Rows go on the Visits tab of the order sheet.
+var VISIT={id:"",isNew:false,seen:{}};
+(function(){try{VISIT.id=localStorage.getItem("hsm_vid")||"";}catch(e){}
+ if(!VISIT.id){VISIT.id=Math.random().toString(36).slice(2,10);VISIT.isNew=true;try{localStorage.setItem("hsm_vid",VISIT.id);}catch(e){}}})();
+function visitSource(){var q=location.search.match(/[?&]src=([\w-]{1,30})/);if(q)return q[1];
+ var r="";try{r=document.referrer?new URL(document.referrer).hostname.replace(/^www\./,""):"";}catch(e){}
+ if(/instagram/.test(r))return "instagram";if(/facebook|fb\.com/.test(r))return "facebook";return r||"direct";}
+function visitApp(){var u=navigator.userAgent||"";return /Instagram/.test(u)?"Instagram app":/FBAN|FBAV|FB_IAB/.test(u)?"Facebook app":"browser";}
+function track(ev){if(VISIT.seen[ev]||/[?&]notrack/.test(location.search))return;VISIT.seen[ev]=1;
+ var b=JSON.stringify({type:"visit",event:ev,visitor:VISIT.id,isNew:VISIT.isNew?"yes":"no",src:visitSource(),app:visitApp(),device:/Mobi|Android|iPhone/.test(navigator.userAgent||"")?"phone":"computer"});
+ try{fetch(ORDER_URL,{method:"POST",mode:"no-cors",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},body:b}).catch(function(){});}catch(e){}}
 var ORDER_URL="https://script.google.com/macros/s/AKfycbxxG05KLFPXuAWtQ6QEFpVt1FZfRIR1SSeC_eKXx2VSOiRBg4MQrcavE3XfZ9YTOZKE/exec";
 var SHOP_IG="huntstorymaps";
 var SIZES={
@@ -1129,11 +1141,33 @@ function overpass(b){
   return fetch(u,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:c?c.signal:undefined})
    .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
    .then(function(j){if(!j||!j.elements)throw new Error("no data");return j;});});
- var timer=setTimeout(function(){ctrls.forEach(function(c){c&&c.abort();});},16000);
+ var timer=setTimeout(function(){ctrls.forEach(function(c){c&&c.abort();});},30000);
  var any=Promise.any?Promise.any(tries):new Promise(function(res,rej){var left=tries.length;tries.forEach(function(p){p.then(res,function(){if(--left===0)rej(new Error("all failed"));});});});
  return any.then(function(j){clearTimeout(timer);ctrls.forEach(function(c){c&&c.abort();});return featsFromOverpass(j);});
 }
-// backup when OpenStreetMap is busy: US Census roads and USGS creeks (no houses or woods)
+// buildings everywhere in the US: Microsoft building footprints (traced from aerial photos), served by Esri
+function msBuildings(b){
+ var env=encodeURIComponent([b[1],b[0],b[3],b[2]].join(","));
+ var u="https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/MSBFP2/FeatureServer/0/query?where=1%3D1&geometry="+env+
+  "&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=OBJECTID&outSR=4326&geometryPrecision=6&f=json";
+ return jget(u,15000).then(function(j){var out=[];((j&&j.features)||[]).forEach(function(f){var r=f.geometry&&f.geometry.rings&&f.geometry.rings[0];if(!r||r.length<3)return;
+  var la=0,lo=0;r.forEach(function(c){la+=c[1];lo+=c[0];});out.push({id:"ms/"+f.attributes.OBJECTID,cat:"houses",kind:"pt",g:[+(la/r.length).toFixed(6),+(lo/r.length).toFixed(6)],name:"Building"});});return out;});
+}
+// OpenStreetMap misses many back roads, two tracks and buildings. Add the ones the US Census and the Microsoft
+// footprints have that OpenStreetMap does not (anything within about 12 m of a mapped one is the same thing)
+function mergeExtra(osm,extra){
+ var segs={roads:[],creeks:[]},pts=[];
+ function m(q){return [q[0]*111320,q[1]*111320*Math.cos(q[0]*Math.PI/180)];}
+ osm.forEach(function(f){if(f.kind==="line"){var k=f.cat==="creeks"||f.cat==="water"?"creeks":"roads";for(var i=1;i<f.g.length;i++)segs[k].push([m(f.g[i-1]),m(f.g[i])]);}else if(f.cat==="houses")pts.push(m(f.g));});
+ function dseg(p,s){var a=s[0],b=s[1],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);}
+ function near(p,list,tol){for(var i=0;i<list.length;i++)if(dseg(p,list[i])<tol)return true;return false;}
+ var add=extra.filter(function(f){
+  if(f.kind==="pt")return !pts.some(function(q){var p=m(f.g);return Math.hypot(p[0]-q[0],p[1]-q[1])<15;});
+  var list=segs[f.cat==="creeks"?"creeks":"roads"];if(!list.length)return true;
+  var n=0,hit=0;for(var i=0;i<f.g.length;i++){n++;if(near(m(f.g[i]),list,12))hit++;}return hit/n<0.7;});
+ return osm.concat(add);
+}
+// backup when OpenStreetMap is busy: US Census roads and USGS creeks
 function backupSources(b){
  var env=encodeURIComponent([b[1],b[0],b[3],b[2]].join(","));
  var q="/query?where=1%3D1&geometry="+env+"&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outSR=4326&returnGeometry=true&f=geojson&resultRecordCount=300&outFields=";
@@ -1157,8 +1191,11 @@ function maybeFetchOSM(force){
   var f2=frame();if(!f2)return;
   var half=Math.max(f2.area*0.8,350),b=[f2.c[0]-half/f2.m[0],f2.c[1]-half/f2.m[1],f2.c[0]+half/f2.m[0],f2.c[1]+half/f2.m[1]],my=++osmSeq;
   OSM.busy=true;OSM.err="";renderCats();
-  overpass(b).then(function(fe){return {fe:fe,src:"osm"};})
-  .catch(function(){return backupSources(b).then(function(fe){return {fe:fe,src:"backup"};});})
+  // all three at once: OpenStreetMap, the US Census roads and creeks, the Microsoft buildings
+  var pO=overpass(b).catch(function(){return null;}),pB=backupSources(b).catch(function(){return [];}),pH=msBuildings(b).catch(function(){return [];});
+  Promise.all([pO,pB,pH]).then(function(rs){var extra=rs[1].concat(rs[2]);
+   if(!rs[0]&&!extra.length)throw new Error("nothing loaded");
+   return rs[0]?{fe:mergeExtra(rs[0],extra),src:"osm"}:{fe:mergeExtra([],extra),src:"backup"};})
   .then(function(r){if(my!==osmSeq)return;OSM.feats=r.fe;OSM.src=r.src;OSM.bbox=b;OSM.busy=false;refresh();})
   .catch(function(){if(my!==osmSeq)return;OSM.busy=false;OSM.err="Could not load the roads and houses right now.";renderCats();});
  },force?0:600);
@@ -1253,7 +1290,7 @@ function renderCats(){
  if(!S.pts.hunter||!S.pts.hit||!S.pts.recovery)m.textContent="Mark your hunt first (step 3).";
  else if(OSM.busy)m.textContent="Looking up the roads, houses, creeks and woods around your hunt...";
  else if(OSM.err){m.innerHTML=esc(OSM.err)+' You can draw them below, or leave it and I will add them when I build your map. <a id="osmRetry" style="cursor:pointer;text-decoration:underline">Try again</a>';$("osmRetry").onclick=function(){maybeFetchOSM(true);};}
- else if(OSM.src==="backup")m.textContent="Roads and creeks loaded from the backup map. Houses and woods were not available: add yours below, or I will add them when I build it.";
+ else if(OSM.src==="backup")m.textContent="Roads, creeks and buildings loaded from the backup maps. Woods were not available: add yours below, or I will add them when I build it.";
  else if(OSM.bbox)m.textContent="";
  else m.textContent="";
  CATS.forEach(function(c){
@@ -1970,7 +2007,7 @@ $("copyOrder").onclick=function(){
 };
 function showDone(num,pic){
  $("work").style.display="none";$("steps").style.display="none";$("stitle").style.display="none";$("done").style.display="block";
- $("doneNum").textContent=num?"Order "+num:"";
+ $("doneNum").textContent=num?"Order "+num:"";if(num)track("order sent");
  $("doneImg").src=pic||$("pv").toDataURL("image/png");
  var em=$("cemail").value.trim(),so=$("csocial").value.trim();
  $("doneWhere").textContent="I will send your proof to "+em+(so?" or message "+so:"")+".";
@@ -2060,6 +2097,7 @@ function go(n){
  var app=$("app");
  if(n<1){S.step=0;if($("sizeBtnTop"))$("sizeBtnTop").style.display="none";$("landing").style.display="";$("work").style.display="none";$("steps").style.display="none";$("stitle").style.display="none";app.className="app nostage";save();return;}
  n=Math.min(n,7);while(n>1&&!reach(n))n--;
+ if(n>=1)track(n===1?"build":"step "+n);
  S.step=n;$("landing").style.display="none";$("work").style.display="";$("steps").style.display="";$("stitle").style.display="";
  var st=STEPS[n];app.className="app wiz"+(st.stage==="pv"?(st.phone?" pvstage":" nostage pvstage"):"");
  document.querySelectorAll(".pstep").forEach(function(q){q.classList.toggle("on",+q.dataset.s===n);});
@@ -2101,6 +2139,7 @@ $("helpBtn").onclick=function(){
   $("resume").innerHTML='Your map from last time is saved on this phone. <a id="fresh">Start a new one instead</a>';
   $("fresh").onclick=function(){S=blank();$("l1").value=$("l2").value="";lastSnap=snap();HIST=[];FUT=[];$("start").textContent="Build my map";$("resume").textContent="";try{localStorage.removeItem(LSKEY);}catch(e){}go(1);};
  }
+ if(!/[?&]notrack/.test(location.search))track("open");
  $("start").onclick=function(){if(has){applySaved(saved);syncXmas();has=false;lastSnap=snap();go(Math.max(1,S.step||1));}else{lastSnap=snap();go(1);}};
  lastSnap=snap();
  window.addEventListener("resize",function(){if(map)map.invalidateSize();if(S.step>=1)navState();});
