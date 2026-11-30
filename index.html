@@ -288,6 +288,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .tiles.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.tiles.four .tile{padding:5px 3px 7px;min-width:0}.tiles.four .pic.ph{height:64px}.tiles.four .nt{display:none}
 
 /* 4.5: import pins, after the shot, more hunters and animals, first name and email only */
+/* 4.7: time on each step for the stats page; border, loop and symbol tops match TrophyTerrain 3.9.3 */
 /* 4.6: rivers and lakes fill their whole shape, a backup woods map so fields stay tan, how the symbols stand */
 .impcard{display:flex;gap:10px;align-items:center;margin-top:14px;padding:11px 12px;border:1px solid #6b4520;border-radius:12px;background:#2b2118}
 .imptx{flex:1;min-width:0;font-size:14.5px;line-height:1.3}.imptx b{display:block;font-weight:600;color:var(--bone)}.imptx span{color:var(--mut);font-size:13.5px}
@@ -535,8 +536,27 @@ function visitSource(){var q=location.search.match(/[?&]src=([\w-]{1,30})/);if(q
  if(/instagram/.test(r))return "instagram";if(/facebook|fb\.com/.test(r))return "facebook";return r||"direct";}
 function visitApp(){var u=navigator.userAgent||"";return /Instagram/.test(u)?"Instagram app":/FBAN|FBAV|FB_IAB/.test(u)?"Facebook app":"browser";}
 function track(ev){if(VISIT.seen[ev]||/[?&]notrack/.test(location.search))return;VISIT.seen[ev]=1;
- var b=JSON.stringify({type:"visit",event:ev,visitor:VISIT.id,isNew:VISIT.isNew?"yes":"no",src:visitSource(),app:visitApp(),device:/Mobi|Android|iPhone/.test(navigator.userAgent||"")?"phone":"computer"});
+ var b=JSON.stringify({type:"visit",event:ev,visitor:VISIT.id,isNew:VISIT.isNew?"yes":"no",src:visitSource(),app:visitApp(),device:visitDevice()});
  try{fetch(ORDER_URL,{method:"POST",mode:"no-cors",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},body:b}).catch(function(){});}catch(e){}}
+// 4.7: time on each step and when people leave. One row each time someone leaves a step (Next, Back, tapping a
+// step, switching away from the page, closing it, or sending the order). A random number per page load ties the rows
+// of one visit together. Rows go on the Step times tab.
+var TIME={sess:Math.random().toString(36).slice(2,10),step:null,t0:0,off:/[?&]notrack/.test(location.search)};
+function visitDevice(){return /Mobi|Android|iPhone/.test(navigator.userAgent||"")?"phone":"computer";}
+function stepSend(how,beacon){
+ if(TIME.off||TIME.step==null||!TIME.t0)return;
+ var secs=Math.round((Date.now()-TIME.t0)/100)/10;TIME.t0=0;
+ if(secs<0.3&&how!=="order sent")return;
+ var b=JSON.stringify({type:"step",session:TIME.sess,visitor:VISIT.id,isNew:VISIT.isNew?"yes":"no",src:visitSource(),app:visitApp(),device:visitDevice(),step:TIME.step,secs:Math.min(secs,3600),how:how});
+ try{if(beacon&&navigator.sendBeacon&&navigator.sendBeacon(ORDER_URL,new Blob([b],{type:"text/plain;charset=utf-8"})))return;}catch(e){}
+ try{fetch(ORDER_URL,{method:"POST",mode:"no-cors",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},body:b}).catch(function(){});}catch(e){}}
+function stepTo(n){   // called when the page shows step n (0 = the first screen)
+ if(TIME.step===n){if(!TIME.t0&&!document.hidden)TIME.t0=Date.now();return;}
+ if(TIME.step!=null)stepSend(n>TIME.step?"next":"back");
+ TIME.step=n;TIME.t0=document.hidden?0:Date.now();}
+document.addEventListener("visibilitychange",function(){
+ if(document.hidden)stepSend("left",true);else if(TIME.step!=null&&!TIME.t0)TIME.t0=Date.now();});
+window.addEventListener("pagehide",function(){stepSend("left",true);});
 var ORDER_URL="https://script.google.com/macros/s/AKfycbxxG05KLFPXuAWtQ6QEFpVt1FZfRIR1SSeC_eKXx2VSOiRBg4MQrcavE3XfZ9YTOZKE/exec";
 var SHOP_IG="huntstorymaps";
 var SIZES={
@@ -1877,6 +1897,7 @@ function contours(g,N,levels){ // levels: heights in meters. Every fourth line (
 }
 
 // ================================================================ layout of the piece (same numbers as TrophyTerrain map_layout)
+function r1(v){return Math.round(v*10)/10;}
 function layout(sh,M,orn,magnet,keep){
  var c=M/2,tile,base,w,pd=0,wl=0,res={sh:sh,M:M};
  var hp=clamp(0.033*M,3.5,6.5);if(magnet&&!orn)hp=Math.max(hp,4.0);
@@ -1885,19 +1906,20 @@ function layout(sh,M,orn,magnet,keep){
  else if(sh==="hexagon")tile={k:"hex",cx:c,cy:c,R:c,cr:clamp(0.035*M,2.5,6)};
  else{var hw=sh==="tall"?M/3:c,hh=sh==="wide"?M/3:c;tile={k:"rect",cx:c,cy:c,hw:hw,hh:hh,r:clamp(0.045*M,3,8)};}
  if(tile.k==="rect"){
-  w=clamp(0.045*M,4.5,9);pd=clamp(0.15*M,14,30);wl=w;
+  w=r1(clamp(0.05*M,5,9.5));pd=r1(clamp(0.18*M,17,33));wl=w;   // 4.7: same as TrophyTerrain 3.9.3 (a fifth wider)
   var KS={rifle:[68,12.6],shotgun:[72,21.5],broadhead:[56,28],tag:[56,28]};
   if(!orn&&KS[keep]&&KS[keep][0]+8<=2*tile.hh+pd){wl=KS[keep][1]+9;res.keep=keep;}
   var X0=tile.cx-tile.hw-wl,X1=tile.cx+tile.hw+w,Y0=tile.cy-tile.hh-pd-0.3*w,Y1=tile.cy+tile.hh+w;
   base={k:"rect",x0:X0,y0:Y0,x1:X1,y1:Y1,r:tile.r+w};res.bb=[X0,Y0,X1,Y1];
  }else{
-  w=clamp(0.075*M,7,14);
+  w=r1(clamp(0.09*M,9,16.5));   // 4.7: same as TrophyTerrain 3.9.3 (was 7 to 14 mm)
   if(tile.k==="circle"){base={k:"circle",cx:c,cy:c,r:c+w};res.bb=[-w,-w,M+w,M+w];}
   else{var R=c+w/0.866;base={k:"hex",cx:c,cy:c,R:R,cr:tile.cr+w};res.bb=[c-R,c-R*0.866,c+R,c+R*0.866];}
  }
- if(orn){ // ribbon loop: a tab that leans up at 45 degrees from the top edge, teardrop hole (TrophyTerrain loop_tab)
-  var ri=clamp(0.03*M,2.3,3.4),bw=clamp(0.024*M,2.2,3.4),R=ri+bw,ey=res.bb[3],yc=ey+1.2+ri,ya=yc+R*Math.SQRT2-Math.SQRT2;
-  res.loop={x:(res.bb[0]+res.bb[2])/2,edge:ey,ri:ri,R:R,yc:yc,ya:ya,rr:1,yend:ya+1};res.bb=[res.bb[0],res.bb[1],res.bb[2],ya+1];}
+ if(orn){ // ribbon loop: the round ring, flat and as thick as the base, rounded into it (TrophyTerrain 3.9.3 loop_ring)
+  var ro0=r1(clamp(0.07*M,5,8)),ri=r1(Math.max(2.4,0.45*ro0)),ro=r1(ro0+Math.max(1,0.15*ro0)),ey=res.bb[3];
+  res.loop={x:(res.bb[0]+res.bb[2])/2,y:ey+0.55*ro,ro:ro,ri:ri,edge:ey,fillet:r1(Math.max(2,0.4*ro))};
+  res.bb=[res.bb[0],res.bb[1],res.bb[2],res.loop.y+ro];}
  res.tile=tile;res.base=base;res.w=w;res.pd=pd;res.wl=wl;return res;
 }
 function curLayout(k){var c=S.c,key=k||c.size;return layout(c.shape,SIZES[key].mm,isLoop(),c.magnet,c.keep);}
@@ -1965,7 +1987,7 @@ function wordsPlan(Lo){
  var out={items:[],l1:null,l2:null,room:0},w=Lo.w,rf=Lo.rf,f,cap;
  function put(o,txt,cp,width,short,which){f=fitText(txt,cp,width,short);if(!f.t)return;o.t=f.t;o.cap=fitCap(f.t,cp,width);o.w=width;out.items.push(o);if(which)out[which]={want:txt,got:f.t,cut:f.t!==txt};}
  if(Lo.tile.k==="hex"){
-  var amid=Lo.tile.R*0.866+(w-rf)/2,side=amid/0.866;cap=Math.max(MINCAP,Math.min(0.34*w,5));
+  var amid=Lo.tile.R*0.866+(w-rf)/2,side=amid/0.866;cap=Math.max(MINCAP,Math.min(0.42*w,6));
   var maxw=0.97*(side-2*(Lo.tile.cr+(w-rf)/2)*Math.tan(Math.PI/6));out.room=maxw;out.amid=amid;
   put({k:"edge",ang:90},t1,cap,maxw,t1s,"l1");
   if(t2)put({k:"edge",ang:270},t2,cap,maxw,null,"l2");
@@ -1974,7 +1996,7 @@ function wordsPlan(Lo){
    put({k:"edge",ang:330},bits[bits.length-1],cap,maxw);
   }else if(bits.length)put({k:"edge",ang:270},stats,cap,maxw,sshort);
  }else if(Lo.tile.k==="circle"){
-  var Rm=Lo.tile.r+(w-rf)/2,span=140*Math.PI/180;cap=Math.max(MINCAP,Math.min(0.34*w,5));out.room=span*Rm;out.amid=Rm;
+  var Rm=Lo.tile.r+(w-rf)/2,span=140*Math.PI/180;cap=Math.max(MINCAP,Math.min(0.42*w,6));out.room=span*Rm;out.amid=Rm;
   put({k:"arc",rad:Rm,top:true},t1,cap,span*Rm,t1s,"l1");
   var cap2=(t2&&bits.length)?Math.max(0.3*w,MINCAP):0.3*w,sep2=Math.max(0.44*w,1.25*cap2+0.9);
   if(t2&&bits.length&&sep2+0.5*2.1*cap2<=w-rf-0.4){
@@ -2239,17 +2261,16 @@ function renderPreview(){
  var ox=W/2-(bb[0]+bw/2)*s,oy=W/2+(bb[1]+bh/2)*s+(orn?bw*0.05*s:0);
  var P=function(x,y){return [ox+x*s,oy-y*s];};P.s=s;
  var COL={land:PRINT.tan,woods:PRINT.green,water:PRINT.blue,story:PRINT.red,base:PRINT[c.base],words:PRINT[c.words],road:"#E2D5B0"};
- if(Lo.loop){var lp=Lo.loop,S2=Math.SQRT2;
-  var drop=function(cy,r,tip,ra){ // a teardrop pointing up: circle r at cy, sides at 45 degrees to the tip (rounded by ra)
-   var c0=P(lp.x,cy);ctx.moveTo(c0[0]+r*s/S2,c0[1]-r*s/S2);ctx.arc(c0[0],c0[1],r*s,-Math.PI/4,Math.PI*1.25,false);
-   if(ra){var ca=P(lp.x,tip-ra*S2);ctx.lineTo(ca[0]-ra*s/S2,ca[1]-ra*s/S2);ctx.arc(ca[0],ca[1],ra*s,Math.PI*1.25,Math.PI*1.75,false);}
-   else{var t0=P(lp.x,tip);ctx.lineTo(t0[0],t0[1]);}
-   ctx.closePath();};
-  ctx.save();ctx.fillStyle=COL.base;ctx.beginPath();var n0=P(lp.x-lp.R,lp.yc),n1=P(lp.x+lp.R,lp.edge-1);ctx.rect(n0[0],n0[1],n1[0]-n0[0],n1[1]-n0[1]);ctx.fill();
-  ctx.beginPath();drop(lp.yc,lp.R,lp.yc+lp.R*S2,lp.rr);ctx.fill();
-  ctx.fillStyle="rgba(0,0,0,.22)";ctx.beginPath();drop(lp.yc,lp.R,lp.yc+lp.R*S2,lp.rr);ctx.fill();   // it leans toward you, so a little shade
-  ctx.globalCompositeOperation="destination-out";ctx.beginPath();drop(lp.yc,lp.ri,lp.yc+lp.ri*S2,0);ctx.fill();ctx.restore();
-  var tq=P(lp.x,lp.yc+lp.ri*S2-0.4);ctx.strokeStyle="#b3262b";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(tq[0],tq[1]);ctx.bezierCurveTo(tq[0]-26,tq[1]-60,tq[0]+26,tq[1]-70,tq[0],tq[1]-100);ctx.stroke();}
+ if(Lo.loop){var lp=Lo.loop,f=lp.fillet,h=lp.y-lp.edge;
+  // the ring and the two rounds where it meets the top edge of the base (fillet circles touching both)
+  var d=Math.sqrt(Math.max(0,(lp.ro+f)*(lp.ro+f)-(h-f)*(h-f)));
+  ctx.save();ctx.fillStyle=COL.base;ctx.beginPath();var q=P(lp.x,lp.y);ctx.arc(q[0],q[1],lp.ro*s,0,2*Math.PI);ctx.fill();
+  [1,-1].forEach(function(sg){var fx=lp.x+sg*d,fy=lp.edge+f,a1=Math.atan2(lp.y-fy,lp.x-fx),a0=-Math.PI/2,pts=[[lp.x,lp.edge-0.5],[fx,lp.edge-0.5]];
+   if(sg>0){while(a1>a0)a1-=2*Math.PI;}else{while(a1<a0)a1+=2*Math.PI;}
+   for(var k=0;k<=16;k++){var a=a0+(a1-a0)*k/16;pts.push([fx+f*Math.cos(a),fy+f*Math.sin(a)]);}
+   pts.push([lp.x,lp.y]);ctx.beginPath();pts.forEach(function(pt,k){var v=P(pt[0],pt[1]);if(k)ctx.lineTo(v[0],v[1]);else ctx.moveTo(v[0],v[1]);});ctx.closePath();ctx.fill();});
+  ctx.globalCompositeOperation="destination-out";ctx.beginPath();ctx.arc(q[0],q[1],lp.ri*s,0,2*Math.PI);ctx.fill();ctx.restore();
+  var tq=P(lp.x,lp.y+lp.ri-0.4);ctx.strokeStyle="#b3262b";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(tq[0],tq[1]);ctx.bezierCurveTo(tq[0]-26,tq[1]-60,tq[0]+26,tq[1]-70,tq[0],tq[1]-100);ctx.stroke();}
  ctx.save();ctx.shadowColor="rgba(0,0,0,.6)";ctx.shadowBlur=20;ctx.shadowOffsetY=9;ctx.fillStyle=COL.base;pathOutline(ctx,Lo.base,P);ctx.fill();ctx.restore();
  // a soft edge so the base reads as a rounded slab
  ctx.save();pathOutline(ctx,Lo.base,P);ctx.clip();ctx.strokeStyle="rgba(255,255,255,.10)";ctx.lineWidth=5;pathOutline(ctx,Lo.base,P,-1);ctx.stroke();ctx.restore();
@@ -2357,7 +2378,7 @@ var KEEP_SVG={
  tag:'<svg viewBox="0 0 60 60"><path d="M10 16h30l12 14-12 14H10z" fill="#C4520F"/><circle cx="40" cy="30" r="4" fill="#CDB98F"/><rect x="15" y="24" width="16" height="3" fill="#CDB98F"/><rect x="15" y="31" width="12" height="3" fill="#CDB98F"/></svg>'};
 var SHELF_SVG='<svg viewBox="0 0 60 60"><rect x="14" y="10" width="32" height="32" rx="4" fill="#C4520F"/><circle cx="30" cy="19" r="3.6" fill="#CDB98F"/><path d="M30 22v5" stroke="#CDB98F" stroke-width="3" stroke-linecap="round"/><rect x="6" y="45" width="48" height="5" rx="2" fill="#7A3410"/></svg>';
 var HILL='<path d="M2 48L58 26V58H2Z" fill="#8c7a50"/>';
-var TOPS=[["steps","Small steps","Most popular. Flat tops that step down a hill",'<svg viewBox="0 0 60 60">'+HILL+'<path d="M12 44.1L48 29.9V21.9H36V26.6H24V31.3H12Z" fill="#C4520F"/></svg>'],
+var TOPS=[["steps","Smooth","Most popular. Main symbols flat, or a smooth top on a steep hill",'<svg viewBox="0 0 60 60">'+HILL+'<path d="M12 44.1L48 29.9V21.9H36V26.6H24V31.3H12Z" fill="#C4520F"/></svg>'],
  ["flat","One flat top","Each symbol flat. Stands taller on a steep hill",'<svg viewBox="0 0 60 60">'+HILL+'<path d="M12 44.1L48 29.9V21.9H12Z" fill="#C4520F"/></svg>'],
  ["land","Follow the land","Every symbol hugs the ground",'<svg viewBox="0 0 60 60">'+HILL+'<path d="M12 44.1L48 29.9V21.9L12 36.1Z" fill="#C4520F"/></svg>']];
 var TOPS_TIP={steps:"Your main symbols get clean flat tops that step down a slope, so none stands like a tower on a steep hill. Houses, the trail and the other small marks follow the land.",
@@ -2524,7 +2545,7 @@ function buildJob(){
  var have=[];if(OSM.src==="osm"||OSM.lc)have.push("woods");if(OSM.src==="osm")have.push("fields");if(OSM.src==="osm"||OSM.nhd)have.push("water");
  job.osm={auto:!OSM.bbox,source:"page4"+(OSM.src==="backup"?" backup":""),have:have,off:Object.keys(S.off),cats_off:Object.keys(S.catsOff)};
  var pr=price();
- job.customer={name:$("cname").value.trim(),notes:$("notes").value.trim(),keepsake_item:Lo.keep?c.keep:"none",size:c.size,price:pr.total,hang:orn?"loop":(c.magnet?"magnet":"shelf"),base_text:(plan.items||[]).map(function(i){return i.t;}),tops:topsOf(c),placed_by:"Hunt Builder 4.6"};
+ job.customer={name:$("cname").value.trim(),notes:$("notes").value.trim(),keepsake_item:Lo.keep?c.keep:"none",size:c.size,price:pr.total,hang:orn?"loop":(c.magnet?"magnet":"shelf"),base_text:(plan.items||[]).map(function(i){return i.t;}),tops:topsOf(c),placed_by:"Hunt Builder 4.7"};
  return {job:job,plan:plan,price:pr};
 }
 function b64url(bytes){var bin="";for(var i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
@@ -2589,7 +2610,7 @@ $("copyOrder").onclick=function(){
 };
 function showDone(num,pic){
  $("work").style.display="none";$("steps").style.display="none";$("stitle").style.display="none";$("done").style.display="block";
- $("doneNum").textContent=num?"Order "+num:"";if(num)track("order sent");
+ $("doneNum").textContent=num?"Order "+num:"";if(num){track("order sent");stepSend("order sent");TIME.step=null;}
  $("doneImg").src=pic||$("pv").toDataURL("image/png");
  var em=$("cemail").value.trim();
  $("doneWhere").textContent="Your proof picture goes to "+em+".";
@@ -2681,9 +2702,10 @@ function refresh(){
 function go(n){
  if(sent)return;
  var app=$("app");
- if(n<1){S.step=0;if($("sizeBtnTop"))$("sizeBtnTop").style.display="none";$("landing").style.display="";$("work").style.display="none";$("steps").style.display="none";$("stitle").style.display="none";app.className="app nostage";save();return;}
+ if(n<1){S.step=0;if($("sizeBtnTop"))$("sizeBtnTop").style.display="none";$("landing").style.display="";$("work").style.display="none";$("steps").style.display="none";$("stitle").style.display="none";app.className="app nostage";save();stepTo(0);return;}
  n=Math.min(n,7);while(n>1&&!reach(n))n--;
  if(n>=1)track(n===1?"build":"step "+n);
+ stepTo(n);
  S.step=n;$("landing").style.display="none";$("work").style.display="";$("steps").style.display="";$("stitle").style.display="";
  var st=STEPS[n];app.className="app wiz"+(st.stage==="pv"?(st.phone?" pvstage":" nostage pvstage"):"");
  document.querySelectorAll(".pstep").forEach(function(q){q.classList.toggle("on",+q.dataset.s===n);});
@@ -2724,6 +2746,7 @@ $("helpBtn").onclick=function(){
   $("fresh").onclick=function(){S=blank();$("l1").value=$("l2").value="";lastSnap=snap();HIST=[];FUT=[];$("start").textContent="Build my map";$("resume").textContent="";try{localStorage.removeItem(LSKEY);}catch(e){}go(1);};
  }
  if(!/[?&]notrack/.test(location.search))track("open");
+ stepTo(0);
  $("start").onclick=function(){if(has){applySaved(saved);syncXmas();has=false;lastSnap=snap();go(Math.max(1,S.step||1));}else{lastSnap=snap();go(1);}};
  lastSnap=snap();
  window.addEventListener("resize",function(){if(map)map.invalidateSize();if(S.step>=1)navState();});
