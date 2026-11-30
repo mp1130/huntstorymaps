@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Hunt Story Maps stats</title>
+<style>
+:root{--bg:#1d1f1b;--card:#272a24;--line:#3a3e35;--ink:#efe8d8;--mut:#a9a493;--org:#E2681F;--tan:#CDB98F;--grn:#7fa36f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:16px 18px 6px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0;letter-spacing:.5px}
+h1 b{color:var(--org)}
+#status{color:var(--mut);font-size:13px}
+.wrap{padding:0 18px 40px;max-width:1200px;margin:0 auto}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0 14px;position:sticky;top:0;z-index:5}
+.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
+select,input[type=date],button{background:#1a1c18;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font:inherit;font-size:14px}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line);padding:6px 10px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--org);color:#1d1f1b;font-weight:600}
+#reset{cursor:pointer;color:var(--mut)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tile .k{font-size:12px;color:var(--mut)}
+.tile .v{font-size:28px;font-weight:700;margin-top:2px}
+.tile .s{font-size:12px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 2px}
+.card .sub{font-size:12px;color:var(--mut);margin-bottom:10px}
+.bars{display:flex;flex-direction:column;gap:2px}
+.br{display:grid;grid-template-columns:112px 1fr 64px;align-items:center;gap:8px;font-size:13px;padding:3px 0;border-radius:4px;cursor:default}
+.br:hover{background:#30342c}
+.br .lab{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.br .trk{height:16px;position:relative}
+.br .bar{height:16px;background:var(--org);border-radius:0 4px 4px 0;min-width:2px}
+.br .num{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--mut);font-weight:600;font-size:12px}
+th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto}
+.path{display:flex;flex-wrap:wrap;gap:4px;text-align:left;white-space:normal}
+.chip{background:#1a1c18;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:12px}
+.chip.away{border-style:dashed;color:var(--mut)}
+.end{font-weight:600}
+.end.ok{color:var(--grn)}
+.end.left{color:var(--org)}
+#tip{position:fixed;pointer-events:none;background:#0f100e;border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:12px;display:none;z-index:20;max-width:260px}
+#keybox{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:20px 0;display:none}
+#keybox input{width:100%;max-width:420px;background:#1a1c18;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px;font:inherit;margin:8px 0}
+.empty{color:var(--mut);padding:10px 0}
+.note{font-size:12px;color:var(--mut);margin-top:8px}
+@media(max-width:700px){.filters{position:static}.tile .v{font-size:22px}.br{grid-template-columns:96px 1fr 56px}}
+</style>
+</head>
+<body>
+<header><h1>Hunt Story Maps <b>stats</b></h1><span id="status">Loading...</span></header>
+<div class="wrap">
+ <div id="keybox"><b>Stats key</b><div class="note">Paste the key from Hunt Terrain Map Builder\Stats page link.txt. It is saved on this device only.</div>
+  <input id="keyin" autocomplete="off" placeholder="stats key"><br><button id="keygo">Open stats</button></div>
+ <div id="main" style="display:none">
+ <div class="filters">
+  <div class="f">Dates<div class="seg" id="rng"><button data-d="1">Today</button><button data-d="7">7 days</button><button data-d="30" class="on">30 days</button><button data-d="0">All</button></div></div>
+  <div class="f">From<input type="date" id="from"></div>
+  <div class="f">To<input type="date" id="to"></div>
+  <div class="f">Came from<select id="fSrc"></select></div>
+  <div class="f">App<select id="fApp"></select></div>
+  <div class="f">Device<select id="fDev"></select></div>
+  <div class="f">People<select id="fNew"><option value="">Everyone</option><option value="yes">First visit</option><option value="no">Came back</option></select></div>
+  <div class="f">Ordered<select id="fOrd"><option value="">Everyone</option><option value="yes">Sent an order</option><option value="no">Did not order</option></select></div>
+  <button id="reset">Clear filters</button>
+  <button id="reload">Refresh</button>
+ </div>
+ <div class="tiles" id="tiles"></div>
+ <div class="grid">
+  <div class="card"><h2>How far people get</h2><div class="sub">Visits that reached each step</div><div class="bars" id="cReach"></div></div>
+  <div class="card"><h2>Where people leave</h2><div class="sub">Last step before they closed the page or switched away and never came back</div><div class="bars" id="cLeave"></div></div>
+ </div>
+ <div class="card"><h2>Time on each step</h2><div class="sub">Middle time (half spend less, half more). Hover a bar for the average and the slow end.</div><div class="bars" id="cTime"></div></div>
+ <div class="card"><h2>Step by step</h2><div class="scroll"><table id="tSteps"></table></div>
+  <div class="note">Time counts only while the page is on screen. "Switched away" = left the page for another app or tab, then came back.</div></div>
+ <div class="card"><h2>Each visit</h2><div class="sub">Newest first, up to 100. Dashed = switched away from the page.</div><div class="scroll"><table id="tVisits"></table></div></div>
+ </div>
+</div>
+<div id="tip"></div>
+<script>
+(function(){
+"use strict";
+var FEED="https://script.google.com/macros/s/AKfycbxxG05KLFPXuAWtQ6QEFpVt1FZfRIR1SSeC_eKXx2VSOiRBg4MQrcavE3XfZ9YTOZKE/exec";
+var LS="hsm_stats_key";   // only this key, the order page keeps its own keys on this site
+var NAMES=["Start page","1 Your hunt","2 Find the spot","3 Mark it","4 Zoom","5 The land","6 Make it yours","7 Send"];
+var $=function(i){return document.getElementById(i);};
+var DATA=null,SESS=[],VIS=[],F={days:30,from:"",to:"",src:"",app:"",dev:"",isNew:"",ord:""};
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function fmt(s){if(s==null||isNaN(s))return "-";s=Math.round(s);if(s<60)return s+" s";var m=Math.floor(s/60),r=s%60;if(m<60)return m+" m "+(r<10?"0":"")+r+" s";return Math.floor(m/60)+" h "+(m%60)+" m";}
+function med(a){if(!a.length)return null;var b=a.slice().sort(function(x,y){return x-y;}),i=(b.length-1)/2;return (b[Math.floor(i)]+b[Math.ceil(i)])/2;}
+function pct(a,p){if(!a.length)return null;var b=a.slice().sort(function(x,y){return x-y;});return b[Math.min(b.length-1,Math.floor(p*b.length))];}
+function avg(a){return a.length?a.reduce(function(x,y){return x+y;},0)/a.length:null;}
+function day(d){var z=new Date(d);return z.getFullYear()+"-"+("0"+(z.getMonth()+1)).slice(-2)+"-"+("0"+z.getDate()).slice(-2);}
+
+// ---------------------------------------------------------------- data
+function getKey(){var k="";var m=location.hash.match(/k=([\w-]+)/);if(m){k=m[1];try{localStorage.setItem(LS,k);}catch(e){}history.replaceState(null,"",location.pathname);}
+ if(!k){try{k=localStorage.getItem(LS)||"";}catch(e){}}return k;}
+function askKey(msg){$("main").style.display="none";$("keybox").style.display="block";$("status").textContent=msg||"";}
+$("keygo").onclick=function(){var k=$("keyin").value.trim();if(!k)return;try{localStorage.setItem(LS,k);}catch(e){}$("keybox").style.display="none";load();};
+function load(){
+ var k=getKey();if(!k){askKey("");return;}
+ $("status").textContent="Loading...";
+ fetch(FEED+"?stats="+encodeURIComponent(k)).then(function(r){return r.json();}).then(function(j){
+  if(j.error==="key"){try{localStorage.removeItem(LS);}catch(e){}askKey("That key did not work.");return;}
+  if(!j.steps){$("status").textContent="The orders script does not have the stats feed yet (needs version 5).";return;}
+  use(j);
+ }).catch(function(){$("status").textContent="Could not reach the orders script. Check the connection and tap Refresh.";});
+}
+function use(j){
+ DATA=j;
+ // one visit = one page load (session). Rows: [time, session, visitor, new, src, app, device, step, secs, how]
+ var by={};
+ j.steps.forEach(function(r){var s=r[1];if(!s)return;var o=by[s]||(by[s]={id:s,rows:[],visitor:r[2],isNew:r[3],src:r[4]||"direct",app:r[5],dev:r[6]});
+  o.rows.push({t:new Date(r[0]).getTime(),step:+r[7],secs:+r[8]||0,how:String(r[9])});});
+ SESS=Object.keys(by).map(function(k){var o=by[k];o.rows.sort(function(a,b){return a.t-b.t;});
+  o.start=o.rows[0].t-o.rows[0].secs*1000;o.end=o.rows[o.rows.length-1].t;
+  o.ordered=o.rows.some(function(x){return x.how==="order sent";});
+  var last=o.rows[o.rows.length-1];o.leftAt=o.ordered?null:last.step;
+  o.total=o.rows.reduce(function(a,x){return a+x.secs;},0);
+  o.max=o.rows.reduce(function(a,x){return Math.max(a,x.step);},0);
+  // the step they were on after the last row (Next goes on to a step that never sent its own row)
+  // last row was Next or Back but the next step never sent its row (closed too fast): count the step it went to
+  if(!o.ordered&&last.how!=="left"){var nx=last.how==="next"?Math.min(7,last.step+1):last.how==="back"?Math.max(0,last.step-1):last.step;o.leftAt=nx;o.max=Math.max(o.max,nx);o.open=true;}
+  return o;}).sort(function(a,b){return b.start-a.start;});
+ VIS=(j.visits||[]).filter(function(r){return r[1]==="open";}).map(function(r){return {t:new Date(r[0]).getTime(),isNew:r[3],src:r[4]||"direct",app:r[5],dev:r[6]};});
+ fillSelect("fSrc","Everywhere","src");fillSelect("fApp","Any app","app");fillSelect("fDev","Any device","dev");
+ $("main").style.display="";$("status").textContent="Updated "+new Date(j.at||Date.now()).toLocaleString()+" · "+SESS.length+" visits with times";
+ draw();
+}
+function fillSelect(id,all,k){var cur=$(id).value,seen={};SESS.forEach(function(s){seen[s[k]||"?"]=(seen[s[k]||"?"]||0)+1;});VIS.forEach(function(s){if(!seen[s[k]||"?"])seen[s[k]||"?"]=0;});
+ $(id).innerHTML='<option value="">'+all+'</option>'+Object.keys(seen).sort(function(a,b){return seen[b]-seen[a];}).map(function(v){return '<option value="'+esc(v)+'">'+esc(v)+" ("+seen[v]+")</option>";}).join("");
+ $(id).value=seen[cur]!=null?cur:"";}
+
+// ---------------------------------------------------------------- filters
+function range(){var t0=-Infinity,t1=Infinity;
+ if(F.from||F.to){if(F.from)t0=new Date(F.from+"T00:00:00").getTime();if(F.to)t1=new Date(F.to+"T23:59:59").getTime();}
+ else if(F.days){var d=new Date();d.setHours(0,0,0,0);t0=d.getTime()-(F.days-1)*864e5;}
+ return [t0,t1];}
+function pass(s,noOrd){var r=range();if(s.t!=null?(s.t<r[0]||s.t>r[1]):(s.start<r[0]||s.start>r[1]))return false;
+ if(F.src&&(s.src||"?")!==F.src)return false;if(F.app&&(s.app||"?")!==F.app)return false;if(F.dev&&(s.dev||"?")!==F.dev)return false;
+ if(F.isNew&&s.isNew!==F.isNew)return false;if(!noOrd&&F.ord&&(s.ordered?"yes":"no")!==F.ord)return false;return true;}
+document.querySelectorAll("#rng button").forEach(function(b){b.onclick=function(){F.days=+b.dataset.d;F.from=F.to="";$("from").value=$("to").value="";
+ document.querySelectorAll("#rng button").forEach(function(x){x.classList.toggle("on",x===b);});draw();};});
+$("from").onchange=$("to").onchange=function(){F.from=$("from").value;F.to=$("to").value;document.querySelectorAll("#rng button").forEach(function(x){x.classList.toggle("on",false);});draw();};
+[["fSrc","src"],["fApp","app"],["fDev","dev"],["fNew","isNew"],["fOrd","ord"]].forEach(function(p){$(p[0]).onchange=function(){F[p[1]]=$(p[0]).value;draw();};});
+$("reset").onclick=function(){F={days:30,from:"",to:"",src:"",app:"",dev:"",isNew:"",ord:""};["from","to","fSrc","fApp","fDev","fNew","fOrd"].forEach(function(i){$(i).value="";});
+ document.querySelectorAll("#rng button").forEach(function(x){x.classList.toggle("on",x.dataset.d==="30");});draw();};
+$("reload").onclick=load;
+
+// ---------------------------------------------------------------- drawing
+var tip=$("tip");
+function bars(id,rows,unit){var mx=Math.max.apply(null,rows.map(function(r){return r.v||0;}).concat([1]));
+ if(!rows.some(function(r){return r.v;})){$(id).innerHTML='<div class="empty">Nothing yet for these filters.</div>';return;}
+ $(id).innerHTML=rows.map(function(r,i){return '<div class="br" data-i="'+i+'"><span class="lab">'+esc(r.label)+'</span><span class="trk"><div class="bar" style="width:'+(100*(r.v||0)/mx)+'%"></div></span><span class="num">'+esc(r.text)+"</span></div>";}).join("");
+ $(id).querySelectorAll(".br").forEach(function(el){var r=rows[+el.dataset.i];
+  el.onmousemove=function(e){tip.innerHTML=r.tip;tip.style.display="block";tip.style.left=Math.min(e.clientX+14,innerWidth-270)+"px";tip.style.top=(e.clientY+14)+"px";};
+  el.onmouseleave=function(){tip.style.display="none";};});}
+function draw(){
+ var ss=SESS.filter(function(s){return pass(s);}),n=ss.length;
+ var opens=VIS.filter(function(v){return pass(v,true);}).length;
+ var ord=ss.filter(function(s){return s.ordered;}).length;
+ var leave=[0,0,0,0,0,0,0,0];ss.forEach(function(s){if(s.leftAt!=null)leave[s.leftAt]++;});
+ var topLeave=leave.indexOf(Math.max.apply(null,leave));
+ var tot=ss.map(function(s){return s.total;});
+ $("tiles").innerHTML=[
+  ["Page opens",opens,"All opens on the Visits tab (also before step times started)"],
+  ["Visits with times",n,"One per page load"],
+  ["Sent an order",ord,n?Math.round(100*ord/n)+"% of visits":""],
+  ["Time on the page",fmt(med(tot)),"middle visit, all steps together"],
+  ["Most leave at",n&&leave[topLeave]?NAMES[topLeave]:"-",n&&leave[topLeave]?leave[topLeave]+" visits ("+Math.round(100*leave[topLeave]/n)+"%)":""]
+ ].map(function(t){return '<div class="tile"><div class="k">'+t[0]+'</div><div class="v">'+esc(t[1])+'</div><div class="s">'+esc(t[2])+"</div></div>";}).join("");
+ // per step numbers
+ var st=NAMES.map(function(nm,i){var secs=[],away=0,reached=0;
+  ss.forEach(function(s){var tSum=0,hit=false;s.rows.forEach(function(r){if(r.step===i){tSum+=r.secs;hit=true;if(r.how==="left"&&r!==s.rows[s.rows.length-1])away++;}});
+   if(hit)secs.push(tSum);if(hit||s.max>=i)reached++;});
+  return {name:nm,reached:reached,secs:secs,med:med(secs),avg:avg(secs),p90:pct(secs,0.9),left:leave[i],away:away};});
+ var sent={name:"Order sent",reached:ord};
+ bars("cReach",st.concat([sent]).map(function(r){return {label:r.name,v:r.reached,text:String(r.reached),tip:"<b>"+esc(r.name)+"</b><br>"+r.reached+" of "+n+" visits ("+(n?Math.round(100*r.reached/n):0)+"%)"};}));
+ bars("cLeave",st.map(function(r){return {label:r.name,v:r.left,text:String(r.left),tip:"<b>"+esc(r.name)+"</b><br>"+r.left+" left here<br>"+(r.reached?Math.round(100*r.left/r.reached):0)+"% of the people who got to this step"};}));
+ bars("cTime",st.map(function(r){return {label:r.name,v:r.med,text:fmt(r.med),tip:"<b>"+esc(r.name)+"</b><br>Middle: "+fmt(r.med)+"<br>Average: "+fmt(r.avg)+"<br>Slowest 1 in 10: over "+fmt(r.p90)+"<br>"+r.secs.length+" visits"};}));
+ $("tSteps").innerHTML="<tr><th>Step</th><th>Reached</th><th>Middle time</th><th>Average</th><th>Slowest 1 in 10</th><th>Left here</th><th>Left %</th><th>Switched away</th></tr>"+
+  st.map(function(r){return "<tr><td>"+esc(r.name)+"</td><td>"+r.reached+"</td><td>"+fmt(r.med)+"</td><td>"+fmt(r.avg)+"</td><td>"+fmt(r.p90)+"</td><td>"+r.left+"</td><td>"+(r.reached?Math.round(100*r.left/r.reached)+"%":"-")+"</td><td>"+r.away+"</td></tr>";}).join("")+
+  "<tr><td><b>Order sent</b></td><td><b>"+ord+"</b></td><td colspan=6></td></tr>";
+ $("tVisits").innerHTML="<tr><th>When</th><th>Came from</th><th>App</th><th>Device</th><th>New</th><th>Total</th><th>Steps (time on each)</th><th>Ended</th></tr>"+
+  (ss.length?ss.slice(0,100).map(function(s){
+   var path=s.rows.map(function(r){return '<span class="chip'+(r.how==="left"&&!(r===s.rows[s.rows.length-1])?" away":"")+'" title="'+esc(NAMES[r.step]+", "+r.how)+'">'+(r.step===0?"Start":r.step)+" · "+fmt(r.secs)+"</span>";}).join("");
+   var end=s.ordered?'<span class="end ok">Ordered</span>':'<span class="end left">Left at '+esc(NAMES[s.leftAt]||"?")+"</span>";
+   return "<tr><td>"+esc(new Date(s.start).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))+"</td><td>"+esc(s.src)+"</td><td>"+esc(s.app)+"</td><td>"+esc(s.dev)+"</td><td>"+(s.isNew==="yes"?"yes":"no")+"</td><td>"+fmt(s.total)+'</td><td><div class="path">'+path+"</div></td><td>"+end+"</td></tr>";}).join("")
+  :'<tr><td colspan=8 class="empty">No visits for these filters.</td></tr>');
+}
+window.__stats={use:use};
+if(!/[?&]test/.test(location.search))load();
+})();
+</script>
+</body>
+</html>
