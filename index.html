@@ -289,6 +289,8 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 
 /* 4.5: import pins, after the shot, more hunters and animals, first name and email only */
 /* 4.7: time on each step for the stats page; border, loop and symbol tops match TrophyTerrain 3.9.3 */
+/* 4.7.1: hexagon and circle band 5/16 in on 3 in, words keep their size, like TrophyTerrain Dec 1 */
+/* 4.7.2: the 3 in comes without the ribbon loop unless they pick it */
 /* 4.6: rivers and lakes fill their whole shape, a backup woods map so fields stay tan, how the symbols stand */
 .impcard{display:flex;gap:10px;align-items:center;margin-top:14px;padding:11px 12px;border:1px solid #6b4520;border-radius:12px;background:#2b2118}
 .imptx{flex:1;min-width:0;font-size:14.5px;line-height:1.3}.imptx b{display:block;font-weight:600;color:var(--bone)}.imptx span{color:var(--mut);font-size:13.5px}
@@ -443,7 +445,7 @@ ul.imphelp{margin:6px 0 0;padding-left:18px;font-size:14.5px;line-height:1.35}ul
    <p class="tip">The land is tan, the woods green, water blue and your hunt orange on every map.</p>
    <h3>Words on the base</h3>
    <div class="fld"><label class="f" for="l1">Top line (big)</label><input id="l1" maxlength="30" placeholder="10 POINT BUCK" autocapitalize="characters"><div class="whint" id="w1"></div></div>
-   <div class="fld"><label class="f" for="l2">Bottom line</label><input id="l2" maxlength="30" placeholder="NOV 14, 2026  OHIO" autocapitalize="characters"><div class="whint" id="w2"></div></div>
+   <div class="fld"><label class="f" for="l2">Bottom line</label><input id="l2" maxlength="30" placeholder="NOV 14, 2026  PA" autocapitalize="characters"><div class="whint" id="w2"></div></div>
    <p class="tip">Your weapon, shot distance and trail length are added for you. Remember them different? Type your own.</p>
    <div class="drow"><label class="f" for="dShot">Shot</label><input id="dShot" inputmode="numeric" maxlength="4" autocomplete="off"><span class="du" id="duShot">yd</span>
     <label class="f" for="dTrail" id="lTrail">Blood trail</label><input id="dTrail" inputmode="numeric" maxlength="5" autocomplete="off"><span class="du" id="duTrail">yd</span></div>
@@ -560,7 +562,7 @@ window.addEventListener("pagehide",function(){stepSend("left",true);});
 var ORDER_URL="https://script.google.com/macros/s/AKfycbxxG05KLFPXuAWtQ6QEFpVt1FZfRIR1SSeC_eKXx2VSOiRBg4MQrcavE3XfZ9YTOZKE/exec";
 var SHOP_IG="huntstorymaps";
 var SIZES={
- orn:{label:"3 in",price:32,reg:37,mm:76.2,note:"Tree ornament or fridge size"},
+ orn:{label:"3 in",price:32,reg:37,mm:76.2,note:"Small shelf, fridge or tree size. Ribbon loop is your pick"},
  s4:{label:"4 in",price:35,reg:40,mm:101.6,note:"Desk or fridge size"},
  s6:{label:"6 in",price:45,reg:50,mm:152.4,note:"Shelf size, most popular"},
  s8:{label:"8 in",price:55,reg:60,mm:203.2,note:"The showpiece"}
@@ -1292,7 +1294,7 @@ function symEnds(k,u){ // [far end of the weapon, middle of the animal] as lat/l
  var ex=dx/d,ey=dy/d,sp=Math.max(0,(0.62*u+1.1)*k-d)/2,wb=1.5*u*k+sp,ab=0.7*u*k+sp;
  return [[p.hunter[0]-ey*wb/m[0],p.hunter[1]-ex*wb/m[1]],[p.hit[0]+ey*ab/m[0],p.hit[1]+ex*ab/m[1]]];
 }
-function isLoop(){var c=S.c;if(c.loop===undefined)c.loop=(c.size==="orn"&&!c.magnet);return !!c.loop&&!c.magnet;}   // ribbon loop on top
+function isLoop(){var c=S.c;if(c.loop===undefined)c.loop=false;return !!c.loop&&!c.magnet;}   // ribbon loop on top
 function topoOn(){return S.c.topo!==false;}
 function typedDist(k){var v=parseFloat(S.c[k]);return v>0&&v<100000?Math.round(v):0;}                   // a distance the customer typed
 function needExt(sh,dx,dy){
@@ -1899,7 +1901,7 @@ function contours(g,N,levels){ // levels: heights in meters. Every fourth line (
 // ================================================================ layout of the piece (same numbers as TrophyTerrain map_layout)
 function r1(v){return Math.round(v*10)/10;}
 function layout(sh,M,orn,magnet,keep){
- var c=M/2,tile,base,w,pd=0,wl=0,res={sh:sh,M:M};
+ var c=M/2,tile,base,w,wt=0,pd=0,wl=0,res={sh:sh,M:M};
  var hp=clamp(0.033*M,3.5,6.5);if(magnet&&!orn)hp=Math.max(hp,4.0);
  res.rf=Math.min(1.6,0.3*hp);
  if(sh==="circle")tile={k:"circle",cx:c,cy:c,r:c};
@@ -1912,7 +1914,7 @@ function layout(sh,M,orn,magnet,keep){
   var X0=tile.cx-tile.hw-wl,X1=tile.cx+tile.hw+w,Y0=tile.cy-tile.hh-pd-0.3*w,Y1=tile.cy+tile.hh+w;
   base={k:"rect",x0:X0,y0:Y0,x1:X1,y1:Y1,r:tile.r+w};res.bb=[X0,Y0,X1,Y1];
  }else{
-  w=r1(clamp(0.09*M,9,16.5));   // 4.7: same as TrophyTerrain 3.9.3 (was 7 to 14 mm)
+  wt=r1(clamp(0.09*M,9,16.5));w=Math.max(7.94,r1(Math.min(16.5,0.09*M)));   // 4.7.1: band 5/16 in on 3 in (TrophyTerrain Dec 1), words and pictures keep the 3.9.3 size (wt)
   if(tile.k==="circle"){base={k:"circle",cx:c,cy:c,r:c+w};res.bb=[-w,-w,M+w,M+w];}
   else{var R=c+w/0.866;base={k:"hex",cx:c,cy:c,R:R,cr:tile.cr+w};res.bb=[c-R,c-R*0.866,c+R,c+R*0.866];}
  }
@@ -1920,7 +1922,7 @@ function layout(sh,M,orn,magnet,keep){
   var ro0=r1(clamp(0.07*M,5,8)),ri=r1(Math.max(2.4,0.45*ro0)),ro=r1(ro0+Math.max(1,0.15*ro0)),ey=res.bb[3];
   res.loop={x:(res.bb[0]+res.bb[2])/2,y:ey+0.55*ro,ro:ro,ri:ri,edge:ey,fillet:r1(Math.max(2,0.4*ro))};
   res.bb=[res.bb[0],res.bb[1],res.bb[2],res.loop.y+ro];}
- res.tile=tile;res.base=base;res.w=w;res.pd=pd;res.wl=wl;return res;
+ res.tile=tile;res.base=base;res.w=w;res.wt=wt||w;res.pd=pd;res.wl=wl;return res;
 }
 function curLayout(k){var c=S.c,key=k||c.size;return layout(c.shape,SIZES[key].mm,isLoop(),c.magnet,c.keep);}
 function pathOutline(ctx,o,P,grow){
@@ -1984,10 +1986,10 @@ function reliefMM(){ // how tall the land prints once the hills are sized to the
 function wordsPlan(Lo){
  var auto=!cleanWords(S.l1),t1=cleanWords(S.l1)||defaultTitle(),t1s=auto?defaultTitles().slice(1):null,t2=cleanWords(S.l2),bits=frame()?statsBits():[];
  var stats=bits.join("   •   "),sshort=bits.length?[bits.join("  •  "),bits.slice(1).join("  •  "),bits.slice(1).join("  "),bits[bits.length-1]]:[];
- var out={items:[],l1:null,l2:null,room:0},w=Lo.w,rf=Lo.rf,f,cap;
+ var out={items:[],l1:null,l2:null,room:0},w=Lo.w,wt=Lo.wt||Lo.w,rf=Lo.rf,f,cap;
  function put(o,txt,cp,width,short,which){f=fitText(txt,cp,width,short);if(!f.t)return;o.t=f.t;o.cap=fitCap(f.t,cp,width);o.w=width;out.items.push(o);if(which)out[which]={want:txt,got:f.t,cut:f.t!==txt};}
  if(Lo.tile.k==="hex"){
-  var amid=Lo.tile.R*0.866+(w-rf)/2,side=amid/0.866;cap=Math.max(MINCAP,Math.min(0.42*w,6));
+  var amid=Lo.tile.R*0.866+(w-rf)/2,side=amid/0.866;cap=Math.max(MINCAP,Math.min(0.42*wt,6,0.6*(w-rf)));
   var maxw=0.97*(side-2*(Lo.tile.cr+(w-rf)/2)*Math.tan(Math.PI/6));out.room=maxw;out.amid=amid;
   put({k:"edge",ang:90},t1,cap,maxw,t1s,"l1");
   if(t2)put({k:"edge",ang:270},t2,cap,maxw,null,"l2");
@@ -1996,9 +1998,9 @@ function wordsPlan(Lo){
    put({k:"edge",ang:330},bits[bits.length-1],cap,maxw);
   }else if(bits.length)put({k:"edge",ang:270},stats,cap,maxw,sshort);
  }else if(Lo.tile.k==="circle"){
-  var Rm=Lo.tile.r+(w-rf)/2,span=140*Math.PI/180;cap=Math.max(MINCAP,Math.min(0.42*w,6));out.room=span*Rm;out.amid=Rm;
+  var Rm=Lo.tile.r+(w-rf)/2,span=140*Math.PI/180;cap=Math.max(MINCAP,Math.min(0.42*wt,6,0.6*(w-rf)));out.room=span*Rm;out.amid=Rm;
   put({k:"arc",rad:Rm,top:true},t1,cap,span*Rm,t1s,"l1");
-  var cap2=(t2&&bits.length)?Math.max(0.3*w,MINCAP):0.3*w,sep2=Math.max(0.44*w,1.25*cap2+0.9);
+  var cap2,sep2,wks=[wt,w];for(var ik=0;ik<2;ik++){var wk=wks[ik];cap2=(t2&&bits.length)?Math.max(0.3*wk,MINCAP):0.3*wk;sep2=Math.max(0.44*wk,1.25*cap2+0.9);if(sep2+0.5*2.1*cap2<=w-rf-0.4)break;}
   if(t2&&bits.length&&sep2+0.5*2.1*cap2<=w-rf-0.4){
    put({k:"arc",rad:Rm-sep2/2,top:false},t2,cap2,span*(Rm-sep2/2),null,"l2");
    put({k:"arc",rad:Rm+sep2/2,top:false},stats,cap2,span*(Rm+sep2/2),sshort);
@@ -2068,7 +2070,7 @@ function arcText(ctx,P,cx,cy,rad,midDeg,txt,capmm,s,top){
   var q=P(cx+rad*Math.cos(am),cy+rad*Math.sin(am));ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(top?Math.PI/2-am:-Math.PI/2-am);ctx.scale(k,1);ctx.fillText(ch,0,0);ctx.restore();a=top?a-da:a+da;}
 }
 function drawWords(ctx,Lo,P,col){
- var plan=wordsPlan(Lo),s=P.s,w=Lo.w;ctx.fillStyle=col;
+ var plan=wordsPlan(Lo),s=P.s,w=Lo.w,wt=Lo.wt||Lo.w;ctx.fillStyle=col;
  plan.items.forEach(function(it){
   ctx.fillStyle=col;
   if(it.k==="edge"){var a=it.ang*Math.PI/180,q=P(Lo.tile.cx+plan.amid*Math.cos(a),Lo.tile.cy+plan.amid*Math.sin(a));
@@ -2089,8 +2091,9 @@ function drawWords(ctx,Lo,P,col){
     var gw2=(kw-6*s)*0.9,gh2=kh-6*s;ctx.fillStyle="rgba(0,0,0,.32)";ctx.beginPath();ctx.roundRect(kq[0]-gw2/2,kq[1]-gh2/2,gw2,gh2,gw2/2);ctx.fill();}}
  }else{
   var mid=plan.amid,cx=Lo.tile.cx,cy=Lo.tile.cy,hex=Lo.tile.k==="hex";
-  var nan=hex?Math.PI/6:0,nq=P(cx+mid*Math.cos(nan),cy+mid*Math.sin(nan));northArrow(ctx,nq[0],nq[1],w*0.78*s,col,s);
-  var wa=hex?150:180,wq=P(cx+mid*Math.cos(wa*Math.PI/180),cy+mid*Math.sin(wa*Math.PI/180)),rot=hex?-60*Math.PI/180:0,eh=0.74*w*s;
+  var nan=hex?Math.PI/6:0,nq=P(cx+mid*Math.cos(nan),cy+mid*Math.sin(nan));northArrow(ctx,nq[0],nq[1],(hex?Math.min(0.78*wt,((w-Lo.rf)/2-0.3)/0.42):0.78*wt)*s,col,s);
+  var em=Math.min(0.74*wt,w-Lo.rf-0.3),shp=Math.max(0,Math.min(0.4,0.3-((w-Lo.rf)-(em+0.5))/2));   // 4.7.1: band_pic in TrophyTerrain
+  var wa=hex?150:180,wq=P(cx+(mid+shp)*Math.cos(wa*Math.PI/180),cy+(mid+shp)*Math.sin(wa*Math.PI/180)),rot=hex?-60*Math.PI/180:0,eh=em*s;
   if(wpic){var off=eh*0.75,dx=Math.cos(Math.PI/3)*off,dy=Math.sin(Math.PI/3)*off;
    if(hex){ // along the edge like the print: the animal, a gap, the weapon, each at the print's size
     var awp=iconW(ak,col,eh),gp=Math.max(1.2*s,0.3*eh),whp=Math.min(0.95*(w-Lo.rf)*s,1.05*eh),wwp=iconW(wk,col,whp,1.9*eh),tot2=awp+gp+wwp,o1=tot2/2-awp/2,o2=tot2/2-wwp/2;
@@ -2389,11 +2392,11 @@ var HANG_SVG='<svg viewBox="0 0 60 60"><path d="M30 17C22 6 24 2 30 2s8 4 0 15" 
 function shapeSvg(sh){var o=tileOutline(sh,100).map(function(q){return q[0]+","+(100-q[1]);}).join(" ");
  return '<svg viewBox="-12 -12 124 124"><polygon points="'+o+'" fill="#3F5637" stroke="#CDB98F" stroke-width="7" stroke-linejoin="round"/></svg>';}
 function baseSizeText(k){var b=curLayout(k).bb;return fmtPair(b[2]-b[0],b[3]-b[1])+" with the base";}
-function setSize(k){var c=S.c;c.size=k;if(!c.hangSet){c.loop=(k==="orn");if(c.loop){c.magnet=false;c.keep="none";}}refresh();save();}
+function setSize(k){S.c.size=k;refresh();save();}   // 4.7.2: no size forces the ribbon loop, the 3 in included
 function sizeTiles(box,long){
  var c=S.c;box.innerHTML="";
  ["orn","s4","s6","s8"].forEach(function(k){var z=SIZES[k];
-  box.appendChild(tile({img:k==="orn"?PHOTOS[c.shape==="circle"?"orn_circle":"orn_hex"]:PHOTOS[k],label:sizeLabel(k),price:"$"+z.price+(z.reg>z.price?"<s>$"+z.reg+"</s>":""),
+  box.appendChild(tile({img:k==="orn"?(isLoop()?PHOTOS[c.shape==="circle"?"orn_circle":"orn_hex"]:(PHOTOS[c.shape]||PHOTOS.s4)):PHOTOS[k],label:sizeLabel(k),price:"$"+z.price+(z.reg>z.price?"<s>$"+z.reg+"</s>":""),
    note:long?z.note+". "+baseSizeText(k):z.note,on:c.size===k,click:function(){setSize(k);}}));});
 }
 function sizeModal(){
@@ -2422,7 +2425,7 @@ function renderStyle(){
  box.appendChild(tile({svg:HANG_SVG,label:"Ribbon loop",note:"+$"+LOOP_PRICE+". Hangs straight on a tree or a nail. Keyhole stays on 6 in and up",on:orn,click:hang(function(){c.loop=true;c.magnet=false;c.keep="none";})}));
  box.appendChild(tile({img:PHOTOS.magnet_back,label:"Fridge magnet",note:"+$"+MAGNET_PRICE+". Magnets set in the back",on:!!c.magnet,click:hang(function(){c.magnet=true;c.loop=false;})}));
  var ht=$("hangTip");ht.textContent="";ht.className="tipbox";
- if(orn){ht.className="tipbox ok";ht.textContent="The loop leans out at an angle, right over the balance point of your map, so it hangs straight up and down. Your hills stay full height.";}
+ if(orn){ht.className="tipbox ok";ht.textContent="A flat round loop on top, as thick as the base and rounded into it, +$"+LOOP_PRICE+". Your hills stay full height. Don't want a loop? Pick Shelf or wall.";}
  else if(c.magnet){ht.className="tipbox ok";ht.textContent="Magnets are set into the back for you, +$"+MAGNET_PRICE+".";}
  box=$("tTops");box.innerHTML="";
  TOPS.forEach(function(a){box.appendChild(tile({svg:a[3],label:a[1],note:a[2],on:topsOf(c)===a[0],click:pick("tops",a[0])}));});
@@ -2545,7 +2548,7 @@ function buildJob(){
  var have=[];if(OSM.src==="osm"||OSM.lc)have.push("woods");if(OSM.src==="osm")have.push("fields");if(OSM.src==="osm"||OSM.nhd)have.push("water");
  job.osm={auto:!OSM.bbox,source:"page4"+(OSM.src==="backup"?" backup":""),have:have,off:Object.keys(S.off),cats_off:Object.keys(S.catsOff)};
  var pr=price();
- job.customer={name:$("cname").value.trim(),notes:$("notes").value.trim(),keepsake_item:Lo.keep?c.keep:"none",size:c.size,price:pr.total,hang:orn?"loop":(c.magnet?"magnet":"shelf"),base_text:(plan.items||[]).map(function(i){return i.t;}),tops:topsOf(c),placed_by:"Hunt Builder 4.7"};
+ job.customer={name:$("cname").value.trim(),notes:$("notes").value.trim(),keepsake_item:Lo.keep?c.keep:"none",size:c.size,price:pr.total,hang:orn?"loop":(c.magnet?"magnet":"shelf"),base_text:(plan.items||[]).map(function(i){return i.t;}),tops:topsOf(c),placed_by:"Hunt Builder 4.7.2"};
  return {job:job,plan:plan,price:pr};
 }
 function b64url(bytes){var bin="";for(var i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
