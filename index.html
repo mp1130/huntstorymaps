@@ -1713,17 +1713,19 @@ function airCells(m,g){   // 2 x 2 pixels to a cell, then the 3 x 3 majority (no
 function airYear(c){   // the year the photo was flown, from the photo's own list (best effort)
  var u=AIR_URL+"query?where=Category%3D1&geometry="+c[1].toFixed(6)+","+c[0].toFixed(6)+"&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=Year&returnGeometry=false&f=json";
  return jget(u,12000).then(function(j){var y=0;((j&&j.features)||[]).forEach(function(f){var v=+((f.attributes||{}).Year)||0;if(v>y)y=v;});return y||null;}).catch(function(){return null;});}
+function airGet(url,W,H){   // the photo server is sometimes slow or busy: one more try after a short wait
+ return lcPixels(url,W,H,30000).catch(function(){return new Promise(function(r){setTimeout(r,2500);}).then(function(){return lcPixels(url,W,H,30000);});});}
 function airTrees(c,area,M){   // {shapes, year, nir} or null when there is no photo here (or the frame is too big for it).
  // Patches smaller than about 2 mm on the print are left out and clearings smaller than about 6 mm filled, so the green prints clean
  var b=airBox(c,area),g=airGrid(b),px=g.sa*111320/2;
  if(px>AIR_MAX_PX)return Promise.resolve(null);
  var W=2*g.cols,H=2*g.rows,kpm=area/M,cell=g.sa*111320,yr=airYear(c);
  var opts={pre:"air",name:"Trees",max:AIR_MAX,minPx:Math.max(2,Math.ceil(Math.pow(2*kpm,2)/(cell*cell))),minHole:Math.max(2,Math.ceil(Math.pow(6*kpm,2)/(cell*cell)))};
- return lcPixels(airUrl(g,"3,0,2"),W,H,30000).then(function(d){
+ return airGet(airUrl(g,"3,0,2"),W,H).then(function(d){
   var n=W*H,seen=0,diff=0,i;for(i=0;i<n;i++)if(d[i*4+3]>=128){seen++;diff+=Math.abs(d[i*4]-d[i*4+2]);}
   if(seen<0.5*n)throw new Error("no photo here");
   if(diff/seen>=1.5)return {d:d,nir:true};
-  return lcPixels(airUrl(g,"0,1,2"),W,H,30000).then(function(d2){return {d:d2,nir:false};});   // no infrared here (Hawaii, Alaska)
+  return airGet(airUrl(g,"0,1,2"),W,H).then(function(d2){return {d:d2,nir:false};});   // no infrared here (Hawaii, Alaska)
  }).then(function(r){var shapes=lcShapes(airCells(airMask(r.d,W,H,r.nir,px),g),g,opts);
   return yr.then(function(y){return {shapes:shapes,year:y,nir:r.nir,cell:cell,area:area};});});
 }
