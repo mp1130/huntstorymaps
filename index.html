@@ -344,6 +344,14 @@ ul.imphelp{margin:6px 0 0;padding-left:18px;font-size:14.5px;line-height:1.35}ul
 .xrow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.xrow .xsel{flex:1 1 30%;min-width:96px}
 .xcard .mark{margin-top:6px}.xnote{color:var(--mut);font-size:12.5px;margin-top:5px}
 .xadd{margin-top:8px}
+.codeban{display:flex;align-items:center;gap:9px;margin:0 0 10px;padding:9px 12px;border-radius:10px;background:#1f2a1d;border:1px solid #3d5a35;color:#d5e8cc;font-size:15.5px;line-height:1.3}
+.codeban svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--ok);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.codeban b{color:var(--bone);font-weight:600;letter-spacing:.02em}.codeban i{font-style:normal;color:var(--mut)}
+.codechip{font:600 13px var(--fc);letter-spacing:.08em;text-transform:uppercase;color:#cfe6c4;border:1px solid #3d5a35;background:#1f2a1d;border-radius:999px;padding:6px 12px;margin-right:8px;white-space:nowrap}
+@media(max-width:700px){.codechip{display:none!important}}
+.promo{margin-top:12px}.promo .search input{text-transform:uppercase;letter-spacing:.06em}.promo .search input::placeholder{text-transform:none;letter-spacing:0}
+.smsg.good{color:var(--ok)}.smsg a{color:var(--mut);text-decoration:underline;cursor:pointer;margin-left:4px}
+.total #tCodeLine{color:var(--ok)}
 .trust{margin:4px 0 12px;padding:10px 12px;border-radius:10px;background:#1f2a1d;border:1px solid #3d5a35;color:#d5e8cc;font-size:14.5px;line-height:1.35}
 .trust b{color:#fff}
 </style>
@@ -354,6 +362,7 @@ ul.imphelp{margin:6px 0 0;padding-left:18px;font-size:14.5px;line-height:1.35}ul
  <img id="logo" alt="">
  <div class="brand">HUNT STORY MAPS</div>
  <div class="sp"></div>
+ <span class="codechip" id="codeChip" style="display:none"></span>
  <button class="ghost" id="sizeBtnTop" style="display:none;margin-right:8px"></button>
  <button class="ghost" id="helpBtn">Help</button>
 </header>
@@ -361,9 +370,10 @@ ul.imphelp{margin:6px 0 0;padding-left:18px;font-size:14.5px;line-height:1.35}ul
 <section id="landing">
  <div class="hero">
   <div>
+   <div class="codeban" id="codeBan" style="display:none"></div>
    <div class="kick">3D PRINTED FROM THE REAL GROUND</div>
    <h1>Your hunt. <em>On the land where it happened.</em></h1>
-   <p>Your stand, the shot, the blood trail and where you found it, printed in 3D from the real ground of your exact spot. <b>From $<span id="fromPrice">35</span>, shipping included.</b></p>
+   <p>Your stand, the shot, the blood trail and where you found it, printed in 3D from the real ground of your exact spot. <b>From $<span id="fromPrice">35</span><span id="fromCode"></span>, shipping included.</b></p>
    <div class="ways">
     <div class="way1"><button class="btn go big" id="start">Build my map</button><button class="btn big" id="impBtn0b">Add onX pins</button><span class="waynote">Tap your spots on a map.</span></div>
     <div class="wayor"><span>or start with your pins</span></div>
@@ -514,6 +524,9 @@ ul.imphelp{margin:6px 0 0;padding-left:18px;font-size:14.5px;line-height:1.35}ul
    <h3>Last things</h3>
    <div class="row" style="margin-bottom:10px"><span class="sub" style="margin:0">Need it by Christmas?</span><button class="btn small xm" data-v="Yes">Yes</button><button class="btn small xm" data-v="No">No</button></div>
    <div class="fld"><label class="f" for="notes">Anything I should know? (a date you need it by, a story, another animal)</label><textarea id="notes" rows="2"></textarea></div>
+   <div class="fld promo" id="promoBox"><label class="f" for="promoIn">Promo code</label>
+    <div class="search"><input id="promoIn" placeholder="Have a code? Type it here" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" maxlength="24"><button class="btn" id="promoGo" type="button">Apply</button></div>
+    <div class="smsg" id="promoMsg"></div></div>
    <div class="hp" aria-hidden="true"><label>Leave this empty<input id="hpot" tabindex="-1" autocomplete="off"></label></div>
    <div class="total">
     <div class="line"><span id="tLine1">Map</span><span id="tVal1"></span></div>
@@ -521,6 +534,7 @@ ul.imphelp{margin:6px 0 0;padding-left:18px;font-size:14.5px;line-height:1.35}ul
     <div class="line" id="tMagLine" style="display:none"><span>Fridge magnet back</span><span id="tMagVal"></span></div>
     <div class="line" id="tLoopLine" style="display:none"><span>Ribbon loop</span><span id="tLoopVal"></span></div>
     <div class="line"><span>Shipping</span><span>included</span></div>
+    <div class="line" id="tCodeLine" style="display:none"><span id="tCodeLab">Code</span><span id="tCodeVal"></span></div>
     <div class="sum"><span>Total</span><span id="tSum"></span></div>
     <div class="line" style="margin-top:4px"><span>Nothing is charged now. You get a proof picture first, then an invoice by email to pay with PayPal.</span></div>
    </div>
@@ -576,7 +590,7 @@ var ICONS=window.HSM_ICONS||{},PHOTOS=window.HSM_PHOTOS||{};
 var VISIT={id:"",isNew:false,seen:{}};
 (function(){try{VISIT.id=localStorage.getItem("hsm_vid")||"";}catch(e){}
  if(!VISIT.id){VISIT.id=Math.random().toString(36).slice(2,10);VISIT.isNew=true;try{localStorage.setItem("hsm_vid",VISIT.id);}catch(e){}}})();
-function visitSource(){var q=location.search.match(/[?&]src=([\w-]{1,30})/);if(q)return q[1];
+function visitSource(){var uc=urlCode();if(uc)return "code "+uc;var q=location.search.match(/[?&]src=([\w-]{1,30})/);if(q)return q[1];
  var r="";try{r=document.referrer?new URL(document.referrer).hostname.replace(/^www\./,""):"";}catch(e){}
  if(/instagram/.test(r))return "instagram";if(/facebook|fb\.com/.test(r))return "facebook";return r||"direct";}
 function visitApp(){var u=navigator.userAgent||"";return /Instagram/.test(u)?"Instagram app":/FBAN|FBAV|FB_IAB/.test(u)?"Facebook app":"browser";}
@@ -604,6 +618,15 @@ document.addEventListener("visibilitychange",function(){
 window.addEventListener("pagehide",function(){stepSend("left",true);});
 var ORDER_URL="https://script.google.com/macros/s/AKfycbxxG05KLFPXuAWtQ6QEFpVt1FZfRIR1SSeC_eKXx2VSOiRBg4MQrcavE3XfZ9YTOZKE/exec";
 var SHOP_IG="huntstorymaps";
+// 5.0: partner codes. A link like ?code=JAKE10, or a code typed on the last step, is checked with the orders script
+// (Promo codes tab of the order sheet, filled from the stats page). The page shows the discount and sends the code
+// with the order. A good code is remembered on this phone for 30 days, so it still counts if they come back later.
+var PROMO={code:"",ok:false,state:"",type:"",amount:0,ig:"",msg:""},PROMO_LS="hsm_promo",PROMO_DAYS=30;
+function promoCodeOf(s){return String(s==null?"":s).toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,20);}
+function urlCode(){var q=location.search.match(/[?&](?:code|promo)=([^&#]{1,40})/i),c="";if(q){try{c=decodeURIComponent(q[1]);}catch(e){c=q[1];}}return promoCodeOf(c);}
+// whole dollars, .5 rounds in the customer's favor, never more than the order
+function promoOff(total){if(!PROMO.ok)return 0;if(PROMO.type==="pct")return Math.min(total,Math.round(total*PROMO.amount/100));if(PROMO.type==="usd")return Math.min(total,Math.round(PROMO.amount));return 0;}
+function promoWhat(){return PROMO.type==="pct"?PROMO.amount+"% off":PROMO.type==="usd"?"$"+PROMO.amount+" off":"";}
 var SIZES={
  orn:{label:"3 in",price:32,reg:37,mm:76.2,note:"Small shelf, fridge or tree size. Ribbon loop is your pick"},
  s4:{label:"4 in",price:35,reg:40,mm:101.6,note:"Desk or fridge size"},
@@ -2642,7 +2665,7 @@ function wordHints(){
 }
 ["l1","l2"].forEach(function(id){$(id).addEventListener("input",function(){S[id]=this.value;renderPreview();wordHints();save();});});
 [["dShot","shotTyped"],["dTrail","trailTyped"]].forEach(function(a){$(a[0]).addEventListener("input",function(){this.value=this.value.replace(/[^0-9]/g,"");S.c[a[1]]=this.value;renderPreview();wordHints();distHints();save();});});
-function price(){var z=SIZES[S.c.size],keep=curLayout().keep?KEEPSAKE_PRICE:0,mag=S.c.magnet&&!isLoop()?MAGNET_PRICE:0,loop=isLoop()?LOOP_PRICE:0;return {map:z.price,reg:z.reg,keep:keep,magnet:mag,loop:loop,total:z.price+keep+mag+loop};}
+function price(){var z=SIZES[S.c.size],keep=curLayout().keep?KEEPSAKE_PRICE:0,mag=S.c.magnet&&!isLoop()?MAGNET_PRICE:0,loop=isLoop()?LOOP_PRICE:0,sub=z.price+keep+mag+loop,off=promoOff(sub);return {map:z.price,reg:z.reg,keep:keep,magnet:mag,loop:loop,before:sub,off:off,total:sub-off};}
 function comboText(){return COLOR_NAME[S.c.base].toLowerCase()+" base, "+COLOR_NAME[S.c.words].toLowerCase()+" words";}
 function landText(){
  var n={};CATS.forEach(function(c){n[c.id]=catState(c.id).n;});var t=[];
@@ -2666,12 +2689,46 @@ function renderSend(){
  $("review").innerHTML=li.map(function(x){return "<li>"+x+"</li>";}).join("");
  $("tLine1").textContent=sizeLabel(c.size)+" "+nameOf(SHAPES,c.shape).toLowerCase();
  $("tVal1").innerHTML="$"+p.map+(p.reg>p.map?' <s style="opacity:.6">$'+p.reg+"</s>":"");
- $("tKeepLine").style.display=p.keep?"":"none";$("tKeepVal").textContent="$"+p.keep;$("tMagLine").style.display=p.magnet?"":"none";$("tMagVal").textContent="$"+p.magnet;$("tLoopLine").style.display=p.loop?"":"none";$("tLoopVal").textContent="$"+p.loop;$("tSum").textContent="$"+p.total;
+ $("tKeepLine").style.display=p.keep?"":"none";$("tKeepVal").textContent="$"+p.keep;$("tMagLine").style.display=p.magnet?"":"none";$("tMagVal").textContent="$"+p.magnet;$("tLoopLine").style.display=p.loop?"":"none";$("tLoopVal").textContent="$"+p.loop;
+ $("tCodeLine").style.display=p.off?"":"none";$("tCodeLab").textContent="Code "+PROMO.code+" ("+promoWhat()+")";$("tCodeVal").textContent="-$"+p.off;
+ $("tSum").textContent="$"+p.total;
 }
 var xmas="";
 document.querySelectorAll(".xm").forEach(function(b){b.onclick=function(){xmas=xmas===b.dataset.v?"":b.dataset.v;syncXmas();save();};});
 function syncXmas(){document.querySelectorAll(".xm").forEach(function(x){x.classList.toggle("on",x.dataset.v===xmas);});}
 FORM_IDS.forEach(function(id){$(id).addEventListener("change",save);$(id).addEventListener("input",function(){this.classList.remove("bad");});});
+
+// ================================================================ 5.0: promo code
+function promoKeep(){try{if(PROMO.code)localStorage.setItem(PROMO_LS,JSON.stringify({c:PROMO.code,t:Date.now()}));}catch(e){}}
+function promoForget(){try{localStorage.removeItem(PROMO_LS);}catch(e){}}
+function promoStored(){try{var o=JSON.parse(localStorage.getItem(PROMO_LS)||"null");if(o&&o.c&&Date.now()-o.t<PROMO_DAYS*864e5)return promoCodeOf(o.c);}catch(e){}return "";}
+function promoCheck(raw){
+ var code=promoCodeOf(raw);
+ PROMO={code:code,ok:false,state:code?"checking":"",type:"",amount:0,ig:"",msg:""};promoShow();if(!code)return;
+ var c=window.AbortController?new AbortController():null,t=setTimeout(function(){if(c)c.abort();},20000);
+ fetch(ORDER_URL+"?promo="+encodeURIComponent(code),{redirect:"follow",signal:c?c.signal:undefined})
+  .then(function(r){clearTimeout(t);return r.json();})
+  .then(function(j){if(PROMO.code!==code)return;
+   if(j&&j.ok){PROMO.ok=true;PROMO.state="ok";PROMO.type=j.type;PROMO.amount=+j.amount||0;PROMO.ig=j.ig||"";promoKeep();}
+   else if(j&&j.error==="busy")PROMO.state="unchecked";
+   else{PROMO.state="bad";PROMO.msg=(j&&j.message)||"That code did not work.";promoForget();}
+   promoShow();})
+  .catch(function(){clearTimeout(t);if(PROMO.code!==code)return;PROMO.state="unchecked";promoShow();});
+}
+function renderFrom(){var mn=1e9;for(var k in SIZES)mn=Math.min(mn,SIZES[k].price);var off=promoOff(mn);$("fromPrice").textContent=mn-off;$("fromCode").textContent=off?" with code "+PROMO.code:"";}
+function promoShow(){
+ var ok=PROMO.ok,w=promoWhat(),code=PROMO.code;
+ var ban=$("codeBan");ban.style.display=ok?"":"none";
+ if(ok)ban.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span><b>Code '+esc(code)+'</b> '+(w?esc(w)+" your map":"is on")+(PROMO.ig?' <i>from @'+esc(PROMO.ig)+'</i>':"")+"</span>";
+ renderFrom();
+ var ch=$("codeChip");ch.style.display=ok&&w?"":"none";ch.textContent="Code "+code+(w?" \u00b7 "+w:"");
+ var inp=$("promoIn"),msg=$("promoMsg");
+ if(document.activeElement!==inp&&PROMO.state!=="bad")inp.value=code;
+ msg.className="smsg"+(ok?" good":"");
+ msg.innerHTML=PROMO.state==="checking"?"Checking the code...":PROMO.state==="bad"?esc(PROMO.msg):ok?(w?"<b>"+esc(w)+"</b> is taken off below. ":"Code saved with your order. ")+'<a id="promoX">Remove</a>':PROMO.state==="unchecked"?"Could not check the code right now. It still goes with your order and I take it off your invoice.":"";
+ var x=$("promoX");if(x)x.onclick=function(){promoForget();promoCheck("");$("promoIn").value="";};
+ if(S&&S.step===7)renderSend();
+}
 
 // ================================================================ the order
 // roads, creeks, woods and houses that are switched on, cut to the printed square and thinned
@@ -2747,7 +2804,8 @@ function buildJob(opt){
  if(OSM.air&&sc.woods.length)job.tree_photo="USDA aerial photo"+(OSM.air.year?" of "+OSM.air.year:"");
  var hk=huntK();if(hk>1){job.hunt_scale=hk;job.hunt_anchor=huntAnchor();}
  var pr=price();
- job.customer={name:$("cname").value.trim(),notes:$("notes").value.trim(),keepsake_item:Lo.keep?c.keep:"none",size:c.size,price:pr.total,hang:orn?"loop":(c.magnet?"magnet":"shelf"),base_text:(plan.items||[]).map(function(i){return i.t;}),tops:topsOf(c),hunt_scale:hk,placed_by:"Hunt Builder 4.9"};
+ job.customer={name:$("cname").value.trim(),notes:$("notes").value.trim(),keepsake_item:Lo.keep?c.keep:"none",size:c.size,price:pr.total,hang:orn?"loop":(c.magnet?"magnet":"shelf"),base_text:(plan.items||[]).map(function(i){return i.t;}),tops:topsOf(c),hunt_scale:hk,placed_by:"Hunt Builder 5.0"};
+ if(pr.off){job.customer.promo=PROMO.code;job.customer.price_before=pr.before;}
  return {job:job,plan:plan,price:pr};
 }
 function b64url(bytes){var bin="";for(var i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
@@ -2761,7 +2819,8 @@ function encode(job){ // HSM2: deflate packed JSON. HSM1 (plain) where the brows
 function summary(r){
  var c=S.c;return sizeLabel(c.size)+" "+nameOf(SHAPES,c.shape)+" | "+comboText()+" | "+nameOf(ANIMALS,c.animal)+(c.after!=="trail"?" ("+AFTER_SHORT[c.after].toLowerCase()+")":"")+" | "+c.weapon+" | "+(c.setup==="weapon"?"weapon at the shot spot":c.setup)+
   (S.more.animals.length?" | +"+S.more.animals.length+" animal"+(S.more.animals.length>1?"s":"")+": "+S.more.animals.map(function(a){return a.kind;}).join(", "):"")+
-  (S.more.hunters.length?" | +"+S.more.hunters.length+" hunter"+(S.more.hunters.length>1?"s":"")+": "+S.more.hunters.map(function(h){return h.role;}).join(", "):"")+(S.seq.boat.length?" | boat route":"")+(r.price.keep?" | pocket: "+c.keep:"")+(r.price.magnet?" | magnet +$"+r.price.magnet:"")+(r.price.loop?" | ribbon loop +$"+r.price.loop:"")+(topoOn()?"":" | no topo lines")+(huntK()>1?" | hunt drawn "+hkText(huntK()):"")+(typedDist("shotTyped")||typedDist("trailTyped")?" | typed: "+statsBits().slice(1).join(", "):"")+" | $"+r.price.total;
+  (S.more.hunters.length?" | +"+S.more.hunters.length+" hunter"+(S.more.hunters.length>1?"s":"")+": "+S.more.hunters.map(function(h){return h.role;}).join(", "):"")+(S.seq.boat.length?" | boat route":"")+(r.price.keep?" | pocket: "+c.keep:"")+(r.price.magnet?" | magnet +$"+r.price.magnet:"")+(r.price.loop?" | ribbon loop +$"+r.price.loop:"")+(topoOn()?"":" | no topo lines")+(huntK()>1?" | hunt drawn "+hkText(huntK()):"")+(typedDist("shotTyped")||typedDist("trailTyped")?" | typed: "+statsBits().slice(1).join(", "):"")+
+  (r.price.off?" | code "+PROMO.code+" -$"+r.price.off:PROMO.code&&PROMO.state!=="bad"&&!PROMO.ok?" | code "+PROMO.code+" (not checked)":"")+" | $"+r.price.total;
 }
 function validate(){
  var bad=[],need=[["cname","your first name"],["cemail","your email"]];
@@ -2792,7 +2851,8 @@ function sendOrder(){
   var body={v:5,name:$("cname").value.trim(),email:$("cemail").value.trim(),social:"",phone:"",street:"",apt:"",city:"",state:"",zip:"",   // the address comes later, with the invoice
    christmas:xmas,notes:$("notes").value.trim(),size:SIZES[c.size].label,shape:nameOf(SHAPES,c.shape),colors:comboText(),animal:nameOf(ANIMALS,c.animal),weapon:nameOf(WEAPONS,c.weapon),
    words1:(pl.l1&&pl.l1.got)||"",words2:(pl.l2&&pl.l2.got)||"",typed1:S.l1,typed2:S.l2,price:r.price.total,summary:sum,code:code,preview:pic,
-   hp:$("hpot").value,page:location.href.split("?")[0],ua:navigator.userAgent.slice(0,160)};
+   hp:$("hpot").value,page:location.href.split("?")[0],ua:navigator.userAgent.slice(0,160),
+   promo:PROMO.code&&PROMO.state!=="bad"?PROMO.code:"",priceBefore:r.price.before,promoOff:r.price.off};
   return postOrder(body).catch(function(err){
    // an orders script older than version 4 still asks for the address: send it once more with a note in those boxes
    if(!err||err.code!=="missing")throw err;
@@ -2936,7 +2996,10 @@ $("helpBtn").onclick=function(){
 // ================================================================ start
 (function init(){
  $("logo").src=PHOTOS.logo||"";
- var mn=1e9;for(var k in SIZES)mn=Math.min(mn,SIZES[k].price);$("fromPrice").textContent=mn;
+ renderFrom();
+ $("promoGo").onclick=function(){var v=$("promoIn").value;if(!promoCodeOf(v)){$("promoMsg").className="smsg";$("promoMsg").textContent="Type your code first.";return;}promoCheck(v);};
+ $("promoIn").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();$("promoGo").click();}});
+ var uc=urlCode()||promoStored();if(uc)promoCheck(uc);
  document.querySelectorAll(".igname").forEach(function(e){e.textContent=SHOP_IG;});
  // first screen pictures: real photos when they are in the photos folder, the program's own renders until then
  var hp=$("heroPics"),fb=["orn_hex","s6","s8"];
@@ -2957,7 +3020,7 @@ $("helpBtn").onclick=function(){
  window.addEventListener("resize",function(){if(map)map.invalidateSize();if(S.step>=1)navState();});
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(schedulePreview);
  renderPreview();
- window.__hsm={storyPNG:storyPNG,lc:{grid:lcGrid,shapes:lcShapes,trees:lcTrees,src:LC_SRC,cover:landCover},treesMode:function(n){frameCache();return treesMode(n);},inFrame:function(f){frameCache();return inFrame(f);},featOn:featOn,get S(){return S;},set S(v){S=v;},get map(){return map;},OSM:OSM,DEM:DEM,go:go,refresh:refresh,commit:commit,frame:frame,buildJob:buildJob,encode:encode,huntK:huntK,huntAnchor:huntAnchor,air:{trees:airTrees,mask:airMask,cells:airCells,grid:airGrid,box:airBox,url:airUrl},sceneForJob:sceneForJob,frameCache:frameCache,parseCoords:parseCoords,wordsPlan:wordsPlan,curLayout:curLayout,textW:textW,undo:undo,redo:redo,initMap:initMap};
+ window.__hsm={storyPNG:storyPNG,lc:{grid:lcGrid,shapes:lcShapes,trees:lcTrees,src:LC_SRC,cover:landCover},treesMode:function(n){frameCache();return treesMode(n);},inFrame:function(f){frameCache();return inFrame(f);},featOn:featOn,get S(){return S;},set S(v){S=v;},get map(){return map;},OSM:OSM,DEM:DEM,go:go,refresh:refresh,commit:commit,frame:frame,buildJob:buildJob,encode:encode,huntK:huntK,huntAnchor:huntAnchor,air:{trees:airTrees,mask:airMask,cells:airCells,grid:airGrid,box:airBox,url:airUrl},sceneForJob:sceneForJob,frameCache:frameCache,parseCoords:parseCoords,wordsPlan:wordsPlan,curLayout:curLayout,textW:textW,undo:undo,redo:redo,initMap:initMap,get PROMO(){return PROMO;},promoCheck:promoCheck,price:function(){return price();}};
 })();
 })();
 </script>
