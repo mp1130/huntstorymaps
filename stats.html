@@ -54,6 +54,33 @@ th:first-child,td:first-child{text-align:left}
 #keybox input{width:100%;max-width:420px;background:#1a1c18;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px;font:inherit;margin:8px 0}
 .empty{color:var(--mut);padding:10px 0}
 .note{font-size:12px;color:var(--mut);margin-top:8px}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+button.go{background:var(--org);border-color:var(--org);color:#1d1f1b;font-weight:600;cursor:pointer}
+.st{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border-radius:5px;padding:1px 6px;margin-left:6px;border:1px solid var(--line);color:var(--mut)}
+.st.live{color:#1d1f1b;background:var(--grn);border-color:var(--grn)}
+.acts{display:flex;gap:6px;justify-content:flex-end}
+.acts button{padding:3px 8px;font-size:12px;cursor:pointer}
+#tPartners td,#tPartners th{vertical-align:top}
+#tPartners .pn{text-align:left;white-space:normal;min-width:110px}
+#tPartners .pn a{color:var(--tan);font-size:12px}
+#tPartners tr.tot td{font-weight:700;border-bottom:0}
+#pm{position:fixed;inset:0;background:rgba(10,11,9,.8);display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto;z-index:30}
+#pm.show{display:flex}
+.pbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;width:100%;max-width:560px}
+.pbox h2{font-size:17px;margin:0 0 10px}
+.pf{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pf label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
+.pf label.w{grid-column:1/-1}
+.pf input,.pf select,.pf textarea,.kitl input,.kitl textarea{background:#1a1c18;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:7px 8px;font:inherit;font-size:14px;width:100%}
+.pf .two{display:flex;gap:6px}.pf .two>*{flex:1;min-width:0}
+.pf .hint{font-size:11px;color:var(--mut)}
+.pbtn{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.pbtn button{cursor:pointer}
+.perr{color:#ffb4a3;font-size:13px;margin-top:8px;min-height:1em}
+.kitl{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;font-size:12px;color:var(--mut)}
+.kitl .rw{display:flex;gap:6px}.kitl .rw input{flex:1;min-width:0}.kitl .rw button,.kitl .rw a{flex:none;cursor:pointer}
+.kitl a.bt{background:#1a1c18;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:14px;text-decoration:none}
+@media(max-width:560px){.pf{grid-template-columns:1fr}}
 @media(max-width:700px){.filters{position:static}.tile .v{font-size:22px}.br{grid-template-columns:96px 1fr 56px}}
 </style>
 </head>
@@ -76,6 +103,11 @@ th:first-child,td:first-child{text-align:left}
   <button id="reload">Refresh</button>
  </div>
  <div class="tiles" id="tiles"></div>
+ <div class="card" id="partners">
+  <div class="ph"><div><h2>Partners and promo codes</h2><div class="sub">Link opens and orders in the dates above. Owed = what each partner earns on their orders.</div></div><button class="go" id="pAdd">Add a partner</button></div>
+  <div class="scroll"><table id="tPartners"></table></div>
+  <div class="note" id="pNote"></div>
+ </div>
  <div class="grid">
   <div class="card"><h2>How far people get</h2><div class="sub">Visits that reached each step</div><div class="bars" id="cReach"></div></div>
   <div class="card"><h2>Where people leave</h2><div class="sub">Last step before they closed the page or switched away and never came back</div><div class="bars" id="cLeave"></div></div>
@@ -87,6 +119,7 @@ th:first-child,td:first-child{text-align:left}
  </div>
 </div>
 <div id="tip"></div>
+<div id="pm"><div class="pbox" id="pbox"></div></div>
 <script>
 (function(){
 "use strict";
@@ -134,6 +167,7 @@ function use(j){
   return o;}).sort(function(a,b){return b.start-a.start;});
  VIS=(j.visits||[]).filter(function(r){return r[1]==="open";}).map(function(r){return {t:new Date(r[0]).getTime(),isNew:r[3],src:r[4]||"direct",app:r[5],dev:r[6]};});
  fillSelect("fSrc","Everywhere","src");fillSelect("fApp","Any app","app");fillSelect("fDev","Any device","dev");
+ if(location.hash==="#partners")setTimeout(function(){$("partners").scrollIntoView();},50);
  $("main").style.display="";$("status").textContent="Updated "+new Date(j.at||Date.now()).toLocaleString()+" · "+SESS.length+" visits with times";
  draw();
 }
@@ -197,7 +231,105 @@ function draw(){
    var end=s.ordered?'<span class="end ok">Ordered</span>':'<span class="end left">Left at '+esc(NAMES[s.leftAt]||"?")+"</span>";
    return "<tr><td>"+esc(new Date(s.start).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))+"</td><td>"+esc(s.src)+"</td><td>"+esc(s.app)+"</td><td>"+esc(s.dev)+"</td><td>"+(s.isNew==="yes"?"yes":"no")+"</td><td>"+fmt(s.total)+'</td><td><div class="path">'+path+"</div></td><td>"+end+"</td></tr>";}).join("")
   :'<tr><td colspan=8 class="empty">No visits for these filters.</td></tr>');
+ drawPartners();
 }
+// ---------------------------------------------------------------- partners and promo codes (orders script version 6)
+var BASE="https://mp1130.github.io/huntstorymaps/";
+function money(v){v=Math.round((v||0)*100)/100;return "$"+(v%1?v.toFixed(2):v);}
+function offText(p){return p.type==="pct"?(p.amount>=100?"Free map":p.amount+"% off"):p.type==="usd"?"$"+p.amount+" off":"No discount";}
+function getsText(p){var t=[];if(p.perOrder)t.push(money(p.perOrder)+" per order");if(p.pctSale)t.push(p.pctSale+"% of sales");return t.join(" + ")||"-";}
+function orderLink(c){return BASE+"?code="+c;}
+function kitLink(c){return BASE+"partner.html?c="+c;}
+function drawPartners(){
+ var P=(DATA&&DATA.promos)||[],O=(DATA&&DATA.promoOrders)||[],V=(DATA&&DATA.visits)||[],r=range();
+ if(!DATA||!DATA.promos){$("tPartners").innerHTML='<tr><td class="empty">Partner codes need the orders script version 6.</td></tr>';$("pAdd").style.display="none";return;}
+ $("pAdd").style.display="";
+ var inR=function(iso){var t=new Date(iso).getTime();return t>=r[0]&&t<=r[1];};
+ var tot={opens:0,people:0,orders:0,sales:0,off:0,owed:0},other={},skip=0;
+ var rows=P.map(function(p){
+  var opens=V.filter(function(v){return v[1]==="open"&&v[4]==="code "+p.code&&inR(v[0]);});
+  var ppl={};opens.forEach(function(v){ppl[v[2]]=1;});
+  var os=O.filter(function(o){return o[1]===p.code&&inR(o[0]);}),good=os.filter(function(o){return !/cancel|refund/i.test(o[5]);});
+  skip+=os.length-good.length;
+  var sales=good.reduce(function(a,o){return a+o[2];},0),off=good.reduce(function(a,o){return a+o[3];},0);
+  var owed=good.length*(p.perOrder||0)+sales*(p.pctSale||0)/100;
+  var x={p:p,opens:opens.length,people:Object.keys(ppl).length,orders:good.length,sales:sales,off:off,owed:owed};
+  ["opens","people","orders","sales","off","owed"].forEach(function(k){tot[k]+=x[k];});
+  return x;});
+ O.forEach(function(o){if(inR(o[0])&&!P.some(function(p){return p.code===o[1];}))other[o[1]]=(other[o[1]]||0)+1;});
+ var head="<tr><th>Code</th><th>Partner</th><th>Discount</th><th>Partner gets</th><th>Link opens</th><th>People</th><th>Orders</th><th>Sales</th><th>Discounts</th><th>Owed</th><th></th></tr>";
+ if(!rows.length){$("tPartners").innerHTML=head+'<tr><td colspan=11 class="empty">No partners yet. Tap Add a partner.</td></tr>';}
+ else $("tPartners").innerHTML=head+rows.map(function(x,i){var p=x.p;
+  return "<tr><td><b>"+esc(p.code)+'</b><span class="st'+(p.state==="live"?" live":"")+'">'+esc(p.state)+'</span></td><td class="pn">'+esc(p.partner||"-")+(p.ig?'<br><a href="https://www.instagram.com/'+encodeURIComponent(p.ig)+'/" target="_blank" rel="noopener">@'+esc(p.ig)+"</a>":"")+
+   "</td><td>"+esc(offText(p))+(p.ends?'<br><span class="note">to '+esc(p.ends)+"</span>":"")+(p.maxUses?'<br><span class="note">'+p.uses+" of "+p.maxUses+" used</span>":"")+"</td><td>"+esc(getsText(p))+"</td><td>"+x.opens+"</td><td>"+x.people+"</td><td>"+x.orders+"</td><td>"+money(x.sales)+"</td><td>"+money(x.off)+"</td><td><b>"+money(x.owed)+"</b></td>"+
+   '<td><div class="acts"><button data-k="kit" data-i="'+i+'">Kit</button><button data-k="edit" data-i="'+i+'">Edit</button><button data-k="onoff" data-i="'+i+'">'+(p.active?"Turn off":"Turn on")+"</button></div></td></tr>";}).join("")+
+  (rows.length>1?'<tr class="tot"><td>All</td><td></td><td></td><td></td><td>'+tot.opens+"</td><td>"+tot.people+"</td><td>"+tot.orders+"</td><td>"+money(tot.sales)+"</td><td>"+money(tot.off)+"</td><td>"+money(tot.owed)+"</td><td></td></tr>":"");
+ var notes=[];
+ if(skip)notes.push(skip+" cancelled or refunded order"+(skip>1?"s are":" is")+" left out.");
+ var ok=Object.keys(other);if(ok.length)notes.push("Codes on orders that did not count: "+ok.map(function(c){return esc(c)+(other[c]>1?" x"+other[c]:"");}).join(", ")+".");
+ $("pNote").innerHTML=notes.join(" ");
+ $("tPartners").querySelectorAll("button").forEach(function(b){b.onclick=function(){var p=rows[+b.dataset.i].p;
+  if(b.dataset.k==="kit")kitBox(p);else if(b.dataset.k==="edit")formBox(p);else saveP(Object.assign(toForm(p),{active:!p.active}),"edit",b);};});
+}
+function toForm(p){return {code:p.code,partner:p.partner,ig:p.ig,dtype:p.type,amount:p.amount,perOrder:p.perOrder||"",pctSale:p.pctSale||"",starts:p.starts||"",ends:p.ends||"",maxUses:p.maxUses||"",notes:p.notes||"",active:p.active};}
+function closeBox(){$("pm").classList.remove("show");}
+$("pm").onclick=function(e){if(e.target===$("pm"))closeBox();};
+function suggest(){var n=($("fIg").value||$("fName").value).toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,12),a=$("fType").value!=="none"?String(Math.round(+$("fAmt").value||0)||""):"";return n?n+a:"";}
+function formBox(p){
+ var e=!!p,f=e?toForm(p):{dtype:"pct",amount:10,active:true};
+ $("pbox").innerHTML="<h2>"+(e?"Change "+esc(p.code):"Add a partner")+'</h2><div class="pf">'+
+  '<label>Partner name<input id="fName" value="'+esc(f.partner||"")+'" placeholder="Chad"></label>'+
+  '<label>Instagram<input id="fIg" value="'+esc(f.ig?"@"+f.ig:"")+'" placeholder="@handle" autocapitalize="off"></label>'+
+  '<label class="w">Code<input id="fCode" value="'+esc(f.code||"")+'"'+(e?" readonly":"")+' placeholder="Letters and numbers, like CHAD10" autocapitalize="characters" maxlength="20"><span class="hint">'+(e?"A code can't be renamed. Add a new partner for a new code.":"Filled in from the Instagram name. Change it if you like.")+"</span></label>"+
+  '<label>Their followers get<div class="two"><select id="fType"><option value="pct">% off</option><option value="usd">$ off</option><option value="none">No discount</option></select><input id="fAmt" type="number" min="0" step="1" value="'+esc(f.amount)+'"></div><span class="hint">Off the whole order, in whole dollars. 100% off = a free map.</span></label>'+
+  '<label>The partner gets<div class="two"><input id="fPer" type="number" min="0" step="1" value="'+esc(f.perOrder)+'" placeholder="$ per order"><input id="fPct" type="number" min="0" max="100" step="1" value="'+esc(f.pctSale)+'" placeholder="% of sale"></div><span class="hint">Leave blank if they get nothing per sale.</span></label>'+
+  '<label>Ends (blank = no end)<input id="fEnds" type="date" value="'+esc(f.ends)+'"></label>'+
+  '<label>Max uses (blank = no limit)<input id="fMax" type="number" min="0" step="1" value="'+esc(f.maxUses)+'"></label>'+
+  '<label class="w">Notes (the deal, contact)<textarea id="fNotes" rows="2">'+esc(f.notes)+"</textarea></label>"+
+  (e?'<label class="w" style="flex-direction:row;align-items:center;gap:8px"><input id="fOn" type="checkbox" style="width:auto"'+(f.active?" checked":"")+"> Code is on</label>":"")+
+  '</div><div class="perr" id="fErr"></div><div class="pbtn"><button id="fX">Cancel</button><button class="go" id="fSave">'+(e?"Save":"Add partner")+"</button></div>";
+ $("fType").value=f.dtype;$("pm").classList.add("show");
+ var touched=e;$("fCode").oninput=function(){touched=true;this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,"");};
+ ["fName","fIg","fAmt","fType"].forEach(function(id){$(id).addEventListener("input",function(){if(!touched)$("fCode").value=suggest();});$(id).addEventListener("change",function(){if(!touched)$("fCode").value=suggest();});});
+ $("fX").onclick=closeBox;
+ $("fSave").onclick=function(){
+  var d={code:$("fCode").value,partner:$("fName").value.trim(),ig:$("fIg").value.trim().replace(/^@/,""),dtype:$("fType").value,amount:$("fAmt").value,perOrder:$("fPer").value,pctSale:$("fPct").value,
+   starts:e?f.starts:"",ends:$("fEnds").value,maxUses:$("fMax").value,notes:$("fNotes").value.trim(),active:e?$("fOn").checked:true};
+  if(!d.partner&&!d.ig){$("fErr").textContent="Type the partner's name or Instagram.";return;}
+  saveP(d,e?"edit":"add",this);};
+}
+function saveP(d,mode,btn){
+ var k=getKey();if(!k){askKey("");closeBox();return;}
+ if(btn){btn.disabled=true;}var er=$("fErr");if(er)er.textContent="Saving...";
+ fetch(FEED,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({type:"promo_save",key:k,mode:mode},d)),redirect:"follow"})
+  .then(function(r){return r.json();}).then(function(j){if(btn)btn.disabled=false;
+   if(!j.ok){if(er)er.textContent=j.message||"Could not save.";else alert(j.message||"Could not save.");return;}
+   DATA.promos=j.promos||DATA.promos;drawPartners();
+   if(mode==="add"){var p=DATA.promos.filter(function(x){return x.code===j.code;})[0];if(p)kitBox(p,true);else closeBox();}else closeBox();})
+  .catch(function(){if(btn)btn.disabled=false;if(er)er.textContent="Could not reach the orders script. Try again.";else alert("Could not reach the orders script. Try again.");});
+}
+function kitMsg(p){
+ var o=offText(p),l=["Here's everything for the Hunt Story Maps promo.",""];
+ l.push("Your code: "+p.code+(p.type==="none"?"":" ("+(p.type==="pct"&&p.amount>=100?"a free map":o+" for your followers")+")"));
+ l.push("Your link: "+orderLink(p.code));
+ l.push("Your kit with a story graphic, a post graphic, a QR code and photos: "+kitLink(p.code));
+ var g=getsText(p);if(g!=="-")l.push("You get "+g.replace(" per order"," for every order").replace("% of sales","% of every sale")+".");
+ l.push("","Every order through your link or code is tracked to you. Thanks for working with me!");
+ return l.join("\n");
+}
+function kitBox(p,isNew){
+ var row=function(lab,id,val,extra){return '<div class="kitl">'+lab+'<div class="rw"><input id="'+id+'" readonly value="'+esc(val)+'"><button data-c="'+id+'">Copy</button>'+(extra||"")+"</div></div>";};
+ $("pbox").innerHTML="<h2>"+(isNew?"Added. ":"")+"Kit for "+esc(p.partner||p.code)+(p.ig?" (@"+esc(p.ig)+")":"")+"</h2>"+
+  row("Their order link (the code goes in by itself)","kL",orderLink(p.code))+
+  row("Their kit page (graphics, QR code, photos, captions)","kK",kitLink(p.code),'<a class="bt" href="'+esc(kitLink(p.code))+'" target="_blank" rel="noopener">Open</a>')+
+  '<div class="kitl">Message to send them<textarea id="kM" rows="9">'+esc(kitMsg(p))+'</textarea><div class="rw"><button data-c="kM">Copy message</button></div></div>'+
+  '<div class="pbtn"><button id="kX">Done</button></div>';
+ $("pm").classList.add("show");$("kX").onclick=closeBox;
+ $("pbox").querySelectorAll("button[data-c]").forEach(function(b){b.onclick=function(){var t=$(b.dataset.c).value;
+  var done=function(){var o=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=o;},1200);};
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(done).catch(function(){$(b.dataset.c).select();try{document.execCommand("copy");done();}catch(e){}});};});
+}
+$("pAdd").onclick=function(){formBox(null);};
 window.__stats={use:use};
 if(!/[?&]test/.test(location.search))load();
 })();
