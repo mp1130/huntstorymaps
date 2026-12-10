@@ -1834,7 +1834,7 @@ function airBox5(a,W,H,r){   // sums over a (2r+1) square around every pixel, cu
   o[y*W+x]=I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0];}}
  return o;}
 // 1 where a tree is, on the fine picture (2 pixels per cell). nir: bands are infrared, red, blue. Else red, green, blue
-function airMask(d,W,H,nir,px){
+function airMask(d,W,H,nir,px,out){   // 5.2: out.rough gets where the photo is rough (the canopy test alone)
  var n=W*H,v=new Float64Array(n),veg=new Float64Array(n),one=new Float64Array(n),i;
  for(i=0;i<n;i++){var a=d[i*4],b=d[i*4+1],c=d[i*4+2],ok=d[i*4+3]>=128;one[i]=1;
   if(nir){v[i]=a;veg[i]=ok&&100*(a-b)>25*(a+b+1)&&b<=110?1:0;}           // green leaves: much brighter in infrared than in red
@@ -1842,14 +1842,19 @@ function airMask(d,W,H,nir,px){
  var s1=airBox5(v,W,H,2),s2v=new Float64Array(n);for(i=0;i<n;i++)s2v[i]=v[i]*v[i];
  var s2=airBox5(s2v,W,H,2),sv=airBox5(veg,W,H,2),cn=airBox5(one,W,H,2),m=new Uint8Array(n);
  var T=nir?(px<=2?9:px<=3.5?8:7):15,T2=T*T;                               // how rough the canopy must be (crowns and shadows)
- for(i=0;i<n;i++){if(!veg[i])continue;var k=cn[i];
-  if(k*s2[i]-s1[i]*s1[i]<T2*k*k)continue;                                  // a smooth crop field or lawn is not trees
+ var rg=out?new Uint8Array(n):null;
+ for(i=0;i<n;i++){var k=cn[i],rough=k*s2[i]-s1[i]*s1[i]>=T2*k*k;if(rg&&rough&&d[i*4+3]>=128)rg[i]=1;
+  if(!veg[i])continue;
+  if(!rough)continue;                                                       // a smooth crop field or lawn is not trees
   if(nir?4*sv[i]<3*k:2*sv[i]<k)continue;                                   // mostly green around it (not the edge of a road)
   m[i]=1;}
+ if(out)out.rough=rg;
  return m;}
-function airCells(m,g){   // 2 x 2 pixels to a cell, then the 3 x 3 majority (no specks, no lines along the field edges)
+function airCells(m,g,rg,lc){   // 2 x 2 pixels to a cell, then the 3 x 3 majority (no specks, no lines along the field edges)
  var R=g.rows,C=g.cols,W=2*C,c=new Float64Array(R*C),one=new Float64Array(R*C),i,j;
- for(i=0;i<R;i++)for(j=0;j<C;j++){var q=2*i*W+2*j;c[i*C+j]=m[q]+m[q+1]+m[q+W]+m[q+W+1]>=2?1:0;one[i*C+j]=1;}
+ for(i=0;i<R;i++)for(j=0;j<C;j++){var q=2*i*W+2*j,t=m[q]+m[q+1]+m[q+W]+m[q+W+1]>=2;
+  if(!t&&lc&&rg&&lc[i*C+j]&&rg[q]+rg[q+1]+rg[q+W]+rg[q+W+1]>=2)t=true;   // 5.2: the land map says trees and the photo is rough here
+  c[i*C+j]=t?1:0;one[i*C+j]=1;}
  var s=airBox5(c,C,R,1),k=airBox5(one,C,R,1),o=new Uint8Array(R*C);
  for(i=0;i<R*C;i++)o[i]=2*s[i]>k[i]?1:0;
  return o;}
@@ -1859,13 +1864,18 @@ function airYear(c){   // the year the photo was flown, from the photo's own lis
 function airGet(url,W,H){   // the photo server is sometimes slow or busy: one more try after a short wait
  return lcPixels(url,W,H,30000).catch(function(){return new Promise(function(r){setTimeout(r,2500);}).then(function(){return lcPixels(url,W,H,30000);});});}
 // 5.2: the same USDA photos (NAIP) from Microsoft's copy (Planetary Computer). It has the newest year (Ohio 2025 when
-// the USGS one has 2023) and answers quickly; the USGS photo server is the backup. Only the photos with infrared are used,
-// newest first: an older year fills in only where the newest does not reach (a state line), the same order every time.
+// the USGS one has 2023) and answers quickly; the USGS photo server is the backup. Only the photos with infrared are used.
+// Trees only show in a photo flown with the leaves out: a May photo of a PA ridge (2022) reads a whole forest as bare. So
+// the newest photo flown June to mid October comes first (when it is at most 6 years older than the newest photo), then
+// the rest newest first; a later photo fills in only where the first does not reach (a state line). Same order every time.
 var PC_STAC="https://planetarycomputer.microsoft.com/api/stac/v1/search",PC_BBOX="https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/",PC_MAX=6;
+function leafOn(dt){var m=parseInt(String(dt).slice(5,7),10),d=parseInt(String(dt).slice(8,10),10);return (m>=6&&m<=9)||(m===10&&d<=15);}
 function pcPick(fs){
- var out=[];(fs||[]).forEach(function(f){var a=(f.assets||{}).image||{},p=f.properties||{};if((a["eo:bands"]||[]).length<4||!f.bbox||!f.id)return;
-  out.push({id:String(f.id),dt:String(p.datetime||""),year:parseInt(p["naip:year"]||String(p.datetime||"").slice(0,4),10)||0,bbox:f.bbox.slice(0,4).map(Number)});});
- out.sort(function(a,b){return a.dt<b.dt?1:a.dt>b.dt?-1:(a.id<b.id?-1:a.id>b.id?1:0);});
+ var out=[],newest=0;(fs||[]).forEach(function(f){var a=(f.assets||{}).image||{},p=f.properties||{};if((a["eo:bands"]||[]).length<4||!f.bbox||!f.id)return;
+  var it={id:String(f.id),dt:String(p.datetime||""),year:parseInt(p["naip:year"]||String(p.datetime||"").slice(0,4),10)||0,bbox:f.bbox.slice(0,4).map(Number)};
+  if(it.year>newest)newest=it.year;out.push(it);});
+ out.forEach(function(it){it.on=leafOn(it.dt)&&newest-it.year<=6?1:0;});
+ out.sort(function(a,b){return b.on-a.on||(a.dt<b.dt?1:a.dt>b.dt?-1:(a.id<b.id?-1:a.id>b.id?1:0));});
  return out;
 }
 function pcPhoto(g){   // {d, nir: true, year, src: "pc"}: the photo in bands infrared, red, blue on the grid, 2 pixels per cell
@@ -1896,14 +1906,19 @@ function usgsPhoto(g,c){   // the USGS photo server: infrared when it has it, el
   return airGet(airUrl(g,"0,1,2"),W,H).then(function(d2){return {d:d2,nir:false,src:"usgs"};});   // no infrared here (Hawaii, Alaska)
  }).then(function(r){return airYear(c).then(function(y){r.year=y;return r;});});
 }
-function airTrees(c,area,M){   // {shapes, year, nir, src} or null when there is no photo here (or the frame is too big for it).
+function lcAirGrid(g){   // the 2025 satellite land map's trees, one value a cell of the photo's grid (null when it does not answer)
+ var src=LC_SRC[0],bb=[g.W*g.so,g.S*g.sa,g.E*g.so,g.N*g.sa].map(function(v){return v.toFixed(7);}).join(",");
+ return lcPixels(src.url(bb,g.cols,g.rows),g.cols,g.rows,15000).then(function(d){return lcTrees(d,g,src);}).catch(function(){return null;});
+}
+function airTrees(c,area,M){   // {shapes, year, nir, src, lc} or null when there is no photo here (or the frame is too big for it).
  // Patches smaller than about 2 mm on the print are left out and clearings smaller than about 6 mm filled, so the green prints clean
  var b=airBox(c,area),g=airGrid(b),px=g.sa*111320/2;
  if(px>AIR_MAX_PX)return Promise.resolve(null);
- var W=2*g.cols,H=2*g.rows,kpm=area/M,cell=g.sa*111320;
+ var W=2*g.cols,H=2*g.rows,kpm=area/M,cell=g.sa*111320,lcP=lcAirGrid(g);
  var opts={pre:"air",name:"Trees",max:AIR_MAX,minPx:Math.max(2,Math.ceil(Math.pow(2*kpm,2)/(cell*cell))),minHole:Math.max(2,Math.ceil(Math.pow(6*kpm,2)/(cell*cell)))};
- return pcPhoto(g).catch(function(){return usgsPhoto(g,c);}).then(function(r){var shapes=lcShapes(airCells(airMask(r.d,W,H,r.nir,px),g),g,opts);
-  return {shapes:shapes,year:r.year,nir:r.nir,src:r.src,cell:cell,area:area};});
+ return pcPhoto(g).catch(function(){return usgsPhoto(g,c);}).then(function(r){return lcP.then(function(lc){
+  var o={},m=airMask(r.d,W,H,r.nir,px,o),shapes=lcShapes(airCells(m,g,o.rough,lc),g,opts);
+  return {shapes:shapes,year:r.year,nir:r.nir,src:r.src,lc:!!lc,cell:cell,area:area};});});
 }
 // backup when OpenStreetMap is busy: US Census roads and USGS creeks
 function backupSources(b){
@@ -1941,7 +1956,7 @@ function maybeFetchOSM(force){
     var al={};OSM.feats=tidyWater(mergeExtra(osm||[],extra||[],al),b,al);OSM.al=al;carryChoices(al);
     // the trees from the aerial photo are newer and truer than drawn woods: they take the place of the woods and fields
     if(air)OSM.feats=OSM.feats.filter(function(q){return q.cat!=="woods"&&q.cat!=="fields";}).concat(air.shapes);
-    OSM.air=air?{year:air.year,nir:air.nir,src:air.src}:null;
+    OSM.air=air?{year:air.year,nir:air.nir,src:air.src,lc:air.lc}:null;
     OSM.src=state==="ok"?"osm":"backup";OSM.lc=lcOk||!!air;OSM.nhd=nhdOk;OSM.bbox=b;OSM.busy=false;OSM.more=state==="wait"||extra===null||!airDone;OSM.err="";OSM.ver=(OSM.ver||0)+1;refresh();return;}
    if(state==="gone"&&extra!==null){OSM.busy=false;OSM.more=false;OSM.err="Could not load the roads and houses right now.";renderCats();}
   }
@@ -3345,7 +3360,7 @@ $("helpBtn").onclick=function(){
  window.addEventListener("resize",function(){if(map)map.invalidateSize();if(S.step>=1)navState();});
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(schedulePreview);
  renderPreview();
- window.__hsm={storyPNG:storyPNG,lc:{grid:lcGrid,shapes:lcShapes,trees:lcTrees,src:LC_SRC,cover:landCover},treesMode:function(n){frameCache();return treesMode(n);},inFrame:function(f){frameCache();return inFrame(f);},featOn:featOn,get S(){return S;},set S(v){S=v;},get map(){return map;},OSM:OSM,DEM:DEM,go:go,refresh:refresh,commit:commit,frame:frame,buildJob:buildJob,encode:encode,huntK:huntK,huntAnchor:huntAnchor,air:{trees:airTrees,mask:airMask,cells:airCells,grid:airGrid,box:airBox,url:airUrl},sceneForJob:sceneForJob,frameCache:frameCache,parseCoords:parseCoords,wordsPlan:wordsPlan,curLayout:curLayout,textW:textW,undo:undo,redo:redo,initMap:initMap,get PROMO(){return PROMO;},promoCheck:promoCheck,price:function(){return price();},v3:{open:view3d,live:function(){return V3.live&&V3.live.info;},raw:function(){return V3.live;},can:can3d,outline:v3outline,heights:v3heights},dep:{tiff:tiffF32,get:dem3dep},pc:{photo:pcPhoto,pick:pcPick,usgs:usgsPhoto},drawPiece:drawPiece};
+ window.__hsm={storyPNG:storyPNG,lc:{grid:lcGrid,shapes:lcShapes,trees:lcTrees,src:LC_SRC,cover:landCover},treesMode:function(n){frameCache();return treesMode(n);},inFrame:function(f){frameCache();return inFrame(f);},featOn:featOn,get S(){return S;},set S(v){S=v;},get map(){return map;},OSM:OSM,DEM:DEM,go:go,refresh:refresh,commit:commit,frame:frame,buildJob:buildJob,encode:encode,huntK:huntK,huntAnchor:huntAnchor,air:{trees:airTrees,mask:airMask,cells:airCells,grid:airGrid,box:airBox,url:airUrl},sceneForJob:sceneForJob,frameCache:frameCache,parseCoords:parseCoords,wordsPlan:wordsPlan,curLayout:curLayout,textW:textW,undo:undo,redo:redo,initMap:initMap,get PROMO(){return PROMO;},promoCheck:promoCheck,price:function(){return price();},v3:{open:view3d,live:function(){return V3.live&&V3.live.info;},raw:function(){return V3.live;},can:can3d,outline:v3outline,heights:v3heights},dep:{tiff:tiffF32,get:dem3dep},pc:{photo:pcPhoto,pick:pcPick,usgs:usgsPhoto,lc:lcAirGrid},drawPiece:drawPiece};
 })();
 })();
 </script>
