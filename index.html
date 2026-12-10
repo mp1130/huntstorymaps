@@ -354,6 +354,18 @@ ul.imphelp{margin:6px 0 0;padding-left:18px;font-size:14.5px;line-height:1.35}ul
 .total #tCodeLine{color:var(--ok)}
 .trust{margin:4px 0 12px;padding:10px 12px;border-radius:10px;background:#1f2a1d;border:1px solid #3d5a35;color:#d5e8cc;font-size:14.5px;line-height:1.35}
 .trust b{color:#fff}
+
+/* 5.1: Etsy hand off, land choice, final look note */
+.tipbox.gm{margin-top:10px;background:#1f2a1d;border-color:#3d5a35;color:#d5e8cc}.tipbox.gm b{color:#fff}
+#landPick{margin-top:6px}#landPick .pic{height:54px;display:flex;align-items:center;justify-content:center}#landPick .pic svg{width:34px;height:34px;fill:none;stroke:#1E2124;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#landPick .tile.on .pic svg{stroke:#fff}
+.howetsy{margin:8px 0 12px;padding-left:22px;line-height:1.4;font-size:15px}.howetsy li{margin-bottom:5px}
+.donebox .k2{font:600 14px var(--fc);letter-spacing:.16em;text-transform:uppercase;color:var(--mut);margin-top:6px}
+.donebox .codebig{font:700 44px var(--fo);letter-spacing:.06em;color:var(--bone);margin:2px 0 10px;user-select:all}
+.donebox h3.fin{margin:20px 0 6px}
+.donebox .etsyol{max-width:480px;padding-left:24px}.donebox .etsyol li{margin-bottom:12px}
+.donebox .pick{display:flex;gap:10px;margin:8px 0}.donebox .pick div{flex:1;background:#16191b;border:1px solid var(--line);border-radius:10px;padding:8px 10px;text-align:center}
+.donebox .pick span{display:block;font:600 12px var(--fc);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}.donebox .pick b{font-size:17px;color:var(--bone)}
+.donebox .btn.big{margin-top:8px}
 </style>
 </head>
 <body>
@@ -389,13 +401,13 @@ ul.imphelp{margin:6px 0 0;padding-left:18px;font-size:14.5px;line-height:1.35}ul
     </div>
    </div>
    <div class="resume" id="resume"></div>
-   <ul class="pts"><li>Takes about 3 minutes on your phone</li><li>Just your first name and email to order</li><li>No payment now. You see a proof picture first</li></ul>
+   <ul class="pts"><li>Takes about 3 minutes on your phone</li><li>You finish on Etsy: their checkout, their buyer protection</li><li>You see a proof picture before it prints</li></ul>
   </div>
   <div><div class="heropics" id="heroPics"></div><div class="piccap" id="picCap"></div></div>
  </div>
  <div class="how">
   <div><b><i>1</i>Mark your hunt</b><span>Find your spot on the map and tap where you shot from, where the animal stood and where you found it.</span></div>
-  <div><b><i>2</i>See your proof</b><span>I build your map from the real 3D ground and email you a picture to approve. Then an invoice you pay with PayPal, with a short form for where to ship it.</span></div>
+  <div><b><i>2</i>Get your code, order on Etsy</b><span>Pick the size and words, save your map and you get a short order code. Paste it on my Etsy listing and check out there. I send you a proof picture to approve before it prints.</span></div>
   <div><b><i>3</i>Printed and shipped</b><span>Printed in four colors and shipped to your door. Great for the wall, the shelf, the fridge or the tree.</span></div>
  </div>
 </section>
@@ -480,13 +492,17 @@ ul.imphelp{margin:6px 0 0;padding-left:18px;font-size:14.5px;line-height:1.35}ul
   <div class="pstep" data-s="5">
    <canvas class="pvt" width="300" height="300" title="Your map. Tap to see it big"></canvas>
    <h2>Roads, houses, creeks and woods</h2>
-   <p class="sub">Found near your hunt. The trees are read from the newest aerial photo. Bright ones get printed on your map. Tap one on the map, or flip a switch, to turn it on or off.</p>
-   <div class="legend"><span><i></i>On your map</span><span><i class="off"></i>Left off</span></div>
+   <p class="sub">Pick how you want the land set up. Roads, creeks and woods can come from the maps, you can draw them, or I can do it for you.</p>
+   <div class="tiles" id="landPick"></div>
+   <div class="tipbox ok" id="landTip"></div>
+   <div class="tipbox gm"><b>Rough in places? That is normal.</b> The preview can miss trees or add specks. Before anything prints I clean the land up like Google Maps: woods with trees are green and all other land is tan.</div>
+   <div class="legend" id="legendRow"><span><i></i>On your map</span><span><i class="off"></i>Left off</span></div>
    <div class="omsg" id="osmMsg"></div>
    <div id="cats"></div>
-   <h3>See something on the satellite that is not here? Add it</h3>
+   <div id="landDraw"><h3>See something on the satellite that is not here? Add it</h3>
    <div class="row" id="drawBtns"></div>
-   <p class="tip" id="drawTip"></p>
+   <p class="tip" id="drawTip"></p></div>
+   <div id="landNoteBox" style="display:none"><div class="fld"><label class="f" for="landNote">Anything about the land I should know? (optional)</label><textarea id="landNote" rows="3" placeholder="The big woods is north of the creek. The field by the barn is a cut cornfield."></textarea></div></div>
   </div>
 
   <div class="pstep" data-s="6">
@@ -513,15 +529,18 @@ ul.imphelp{margin:6px 0 0;padding-left:18px;font-size:14.5px;line-height:1.35}ul
   </div>
 
   <div class="pstep" data-s="7">
-   <h2>Check it and send</h2>
+   <h2>Check it, then order on Etsy</h2>
    <div class="review"><canvas id="pvMini" width="216" height="216"></canvas><ul id="review"></ul></div>
-   <h3>Where do I send your proof?</h3>
-   <div class="two">
-    <div class="fld"><label class="f" for="cname">First name *</label><input id="cname" autocomplete="given-name" autocapitalize="words"></div>
-    <div class="fld"><label class="f" for="cemail">Email *</label><input id="cemail" type="email" autocomplete="email" inputmode="email"></div>
-   </div>
-   <div class="trust"><b>That is all I need for now.</b> No address, no phone, no card. I email you a proof picture. When you like it, I send an invoice with a short form for where to ship it, and you pay with PayPal.</div>
-   <h3>Last things</h3>
+   <div class="tipbox ok gm"><b>This is your final look.</b> Woods with trees are green and all other land is tan, like Google Maps. Before it prints I check it over and clean up anything that looks off, and you see the proof picture first.</div>
+   <h3>How ordering works</h3>
+   <ol class="howetsy">
+    <li><b>Save your map.</b> Tap the button at the bottom. You get a short order code, like HSM-1014.</li>
+    <li><b>Open my Etsy listing.</b> Pick the size and back shown on the next screen.</li>
+    <li><b>Paste your code</b> in the box called Order code, then check out. Etsy takes your payment and shipping address.</li>
+    <li><b>I send you a proof picture</b> on Etsy. It prints once you say it looks right.</li>
+   </ol>
+   <h3>Last things (optional)</h3>
+   <div class="fld"><label class="f" for="cname">Your first name</label><input id="cname" autocomplete="given-name" autocapitalize="words"></div>
    <div class="row" style="margin-bottom:10px"><span class="sub" style="margin:0">Need it by Christmas?</span><button class="btn small xm" data-v="Yes">Yes</button><button class="btn small xm" data-v="No">No</button></div>
    <div class="fld"><label class="f" for="notes">Anything I should know? (a date you need it by, a story, another animal)</label><textarea id="notes" rows="2"></textarea></div>
    <div class="fld promo" id="promoBox"><label class="f" for="promoIn">Promo code</label>
@@ -535,12 +554,12 @@ ul.imphelp{margin:6px 0 0;padding-left:18px;font-size:14.5px;line-height:1.35}ul
     <div class="line" id="tLoopLine" style="display:none"><span>Ribbon loop</span><span id="tLoopVal"></span></div>
     <div class="line"><span>Shipping</span><span>included</span></div>
     <div class="line" id="tCodeLine" style="display:none"><span id="tCodeLab">Code</span><span id="tCodeVal"></span></div>
-    <div class="sum"><span>Total</span><span id="tSum"></span></div>
-    <div class="line" style="margin-top:4px"><span>Nothing is charged now. You get a proof picture first, then an invoice by email to pay with PayPal.</span></div>
+    <div class="sum"><span>Total on Etsy</span><span id="tSum"></span></div>
+    <div class="line" style="margin-top:4px"><span>Nothing is charged on this page. You pay at Etsy checkout.</span></div>
    </div>
    <div class="msg" id="sendMsg"></div>
-   <details class="more" id="sendHelp" style="display:none"><summary>Still not sending?</summary>
-    <p class="sub" style="margin-top:8px">Your map is saved on this phone. Tap the button to copy your order, then paste it in a message to <b>@<span class="igname"></span></b> on Instagram.</p>
+   <details class="more" id="sendHelp" style="display:none"><summary>Still not saving?</summary>
+    <p class="sub" style="margin-top:8px">Your map is kept on this phone. Try again in a minute. Or tap the button to copy your order, then send it in a message to <a href="https://huntstorymaps.etsy.com" target="_blank" rel="noopener">my Etsy shop</a> or to <b>@<span class="igname"></span></b> on Instagram.</p>
     <button class="btn" id="copyOrder">Copy my order</button>
    </details>
   </div>
@@ -556,16 +575,27 @@ ul.imphelp{margin:6px 0 0;padding-left:18px;font-size:14.5px;line-height:1.35}ul
 <section id="done">
  <div class="donebox">
   <div class="badge"><svg viewBox="0 0 40 40"><path d="M10 21l7 7 13-15"/></svg></div>
-  <h2>Order received</h2>
-  <div class="num" id="doneNum"></div>
-  <img id="doneImg" alt="Your map">
-  <ol>
-   <li>I build your map from the real 3D ground and email you a <b>proof picture</b>, usually within a day.</li>
-   <li>You tell me if anything needs to change.</li>
-   <li>When you like it, I email an <b>invoice</b> with a short form for your shipping address. You pay with PayPal, then it gets printed and shipped.</li>
+  <h2>Your map is saved</h2>
+  <div id="doneCodeBox">
+   <div class="k2">Your order code</div>
+   <div class="num codebig" id="doneNum"></div>
+   <button class="btn go big" id="copyCode">Copy my code</button>
+  </div>
+  <div class="tipbox" id="doneNoCode" style="display:none">Your map is kept on this phone, but it did not get a code. Go back and tap Save again.</div>
+  <h3 class="fin">Now finish on Etsy. It takes 2 minutes.</h3>
+  <ol class="etsyol">
+   <li>Tap <b>Open my Etsy listing</b>. Your code is copied for you.<br><button class="btn go big" id="toEtsy">Open my Etsy listing</button></li>
+   <li>On Etsy, choose:
+    <div class="pick"><div><span>Size</span><b id="etsySize"></b></div><div><span>Back</span><b id="etsyBack"></b></div></div>
+    <div class="sub" id="etsyBoth" style="display:none">You added a keepsake pocket. Etsy has no pocket choice, so pick Plain. I add the pocket and message you the small extra (<b id="etsyKeepAmt"></b>) with your proof before anything prints.</div>
+    <div class="sub">Your shape, words and the whole map are in your code. The price should read <b id="etsyTotal"></b> with shipping included.</div></li>
+   <li>Paste your code in the box called <b>Order code</b>. Don't change it.</li>
+   <li id="etsyCode" style="display:none">At checkout, type <b id="etsyCodeV"></b> in the coupon code box.</li>
+   <li>Add to cart and check out on Etsy. Etsy takes your payment and shipping address.</li>
+   <li>I message you a <b>proof picture</b> on Etsy. It prints and ships once you say it looks right.</li>
   </ol>
-  <p class="sub" id="doneWhere"></p>
-  <p class="sub">Press and hold the picture to save it. Questions? Message <a id="doneIg" target="_blank" rel="noopener"></a> on Instagram.</p>
+  <img id="doneImg" alt="Your map">
+  <p class="sub">Press and hold the picture to save it. Lost the code? Open this page again on the same phone and it will be on the first screen for 5 days. Or <a id="doneEtsy2" target="_blank" rel="noopener">message me on Etsy</a> and tell me where you hunted.</p>
   <button class="btn" id="again">Build another map</button>
  </div>
 </section>
@@ -618,6 +648,8 @@ document.addEventListener("visibilitychange",function(){
 window.addEventListener("pagehide",function(){stepSend("left",true);});
 var ORDER_URL="https://script.google.com/macros/s/AKfycbxxG05KLFPXuAWtQ6QEFpVt1FZfRIR1SSeC_eKXx2VSOiRBg4MQrcavE3XfZ9YTOZKE/exec";
 var SHOP_IG="huntstorymaps";
+var ETSY_URL="https://www.etsy.com/listing/4630091380",ETSY_SHOP="https://huntstorymaps.etsy.com";   // 5.1: everything is bought on Etsy
+var LAST_LS="hsm_last_code";
 // 5.0: partner codes. A link like ?code=JAKE10, or a code typed on the last step, is checked with the orders script
 // (Promo codes tab of the order sheet, filled from the stats page). The page shows the discount and sends the code
 // with the order. A good code is remembered on this phone for 30 days, so it still counts if they come back later.
@@ -629,9 +661,9 @@ function promoOff(total){if(!PROMO.ok)return 0;if(PROMO.type==="pct")return Math
 function promoWhat(){return PROMO.type==="pct"?PROMO.amount+"% off":PROMO.type==="usd"?"$"+PROMO.amount+" off":"";}
 var SIZES={
  orn:{label:"3 in",price:32,reg:37,mm:76.2,note:"Small shelf, fridge or tree size. Ribbon loop is your pick"},
- s4:{label:"4 in",price:35,reg:40,mm:101.6,note:"Desk or fridge size"},
- s6:{label:"6 in",price:45,reg:50,mm:152.4,note:"Shelf size, most popular"},
- s8:{label:"8 in",price:55,reg:60,mm:203.2,note:"The showpiece"}
+ s4:{label:"4 in",price:40,reg:45,mm:101.6,note:"Desk or fridge size"},
+ s6:{label:"6 in",price:52,reg:57,mm:152.4,note:"Shelf size, most popular"},
+ s8:{label:"8 in",price:62,reg:67,mm:203.2,note:"The showpiece"}
 };
 var KEEPSAKE_PRICE=10;
 var MAGNET_PRICE=2,LOOP_PRICE=1;   // add ons: magnets set in the back, and a ribbon loop        // fridge magnet back: the magnets and setting them in
@@ -663,7 +695,7 @@ var STEPS=[null,
  {id:"zoom",name:"Zoom",stage:"map",phone:true},
  {id:"land",name:"The land",stage:"map",phone:true},
  {id:"style",name:"Make it yours",stage:"pv",phone:true},
- {id:"send",name:"Send",stage:"pv",phone:false}];
+ {id:"send",name:"Order",stage:"pv",phone:false}];
 var STATES="AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" ");
 
 // ================================================================ small helpers
@@ -699,7 +731,7 @@ function blank(){return {
  drawn:{woods:[],fields:[],creeks:[],roads:[],houses:[]},
  frame:{area:null,center:null},
  off:{},on:{},catsOff:{},
- c:{animal:"buck",herd:1,weapon:"bow",setup:"weapon",after:"trail",afterSet:false,camp_icon:"tent",size:"s6",shape:"hexagon",keep:"none",magnet:false,loop:false,hangSet:false,topo:true,shotTyped:"",trailTyped:"",base:"green",words:"tan"},
+ c:{animal:"buck",herd:1,weapon:"bow",setup:"weapon",after:"trail",afterSet:false,camp_icon:"tent",size:"s6",shape:"hexagon",keep:"none",magnet:false,loop:false,hangSet:false,topo:true,shotTyped:"",trailTyped:"",base:"green",words:"tan",land:"auto"},
  l1:"",l2:"",units:"imperial",step:0,view:null,baseMap:"sat",
  imp:null,     // pins added on the first screen: {pins,lines,file}
  jump:false};} // the spot is already known (pins or GPS numbers from the first screen): step 1 goes on to step 3
@@ -711,8 +743,8 @@ var sent=false;
 
 // ---- undo and redo: one step at a time, for anything on the map
 var HIST=[],FUT=[],lastSnap="";
-function snap(){return JSON.stringify({pts:S.pts,seq:S.seq,more:S.more,drawn:S.drawn,frame:S.frame,off:S.off,on:S.on,catsOff:S.catsOff,after:S.c.after});}
-function putSnap(s){var o=JSON.parse(s);S.pts=o.pts;S.seq=o.seq;S.more=o.more||{hunters:[],animals:[]};S.drawn=o.drawn;S.frame=o.frame;S.off=o.off;S.on=o.on;S.catsOff=o.catsOff;if(o.after)S.c.after=o.after;}
+function snap(){return JSON.stringify({pts:S.pts,seq:S.seq,more:S.more,drawn:S.drawn,frame:S.frame,off:S.off,on:S.on,catsOff:S.catsOff,after:S.c.after,land:S.c.land});}
+function putSnap(s){var o=JSON.parse(s);S.pts=o.pts;S.seq=o.seq;S.more=o.more||{hunters:[],animals:[]};S.drawn=o.drawn;S.frame=o.frame;S.off=o.off;S.on=o.on;S.catsOff=o.catsOff;if(o.after)S.c.after=o.after;if(o.land)S.c.land=o.land;}
 function commit(){var now=snap();if(now===lastSnap){refresh();return;}HIST.push(lastSnap);if(HIST.length>300)HIST.shift();FUT=[];lastSnap=now;refresh();save();}
 function undo(){
  if(draft.length){draft.pop();drawDraft();return;}
@@ -723,7 +755,7 @@ function redo(){if(!FUT.length)return;HIST.push(lastSnap);lastSnap=FUT.pop();put
 
 // ---- saved on this phone so a closed tab does not lose the map
 var LSKEY="hsm_builder_v4";   // same key as 4.0 to 4.4, so a map someone started is still there
-var FORM_IDS=["cname","cemail","notes"];
+var FORM_IDS=["cname","notes","landNote"];
 function save(){
  try{var f={};FORM_IDS.forEach(function(id){f[id]=$(id).value;});f.xmas=xmas;
   if(map){var c=map.getCenter();S.view=[+c.lat.toFixed(5),+c.lng.toFixed(5),map.getZoom()];}
@@ -1935,7 +1967,8 @@ function treesMode(nOn){
  if(OSM.lc||OSM.feats.some(function(f){return f.cat==="woods"&&inFrame(f);}))return "none";
  return "everywhere";
 }
-function defOn(f){return f.cat!=="houses"||!!FC.houseDef[f.id];}
+function landMode(){return S.c.land||"auto";}   // 5.1: auto = filled in from the maps, draw = start clean, michael = I set it up myself
+function defOn(f){if(landMode()!=="auto")return false;return f.cat!=="houses"||!!FC.houseDef[f.id];}
 function featOn(f){if(S.catsOff[f.cat])return false;return S.on[f.id]?true:S.off[f.id]?false:defOn(f);}
 function shown(c){return OSM.feats.filter(function(f){return f.cat===c&&inFrame(f);});}
 function setFeat(f,on){
@@ -1949,11 +1982,11 @@ function toggleFeat(f){
  toast(f.name+(on?": ON. It will be on your map.":": OFF. Left off your map."));
 }
 function setCat(c,on){
- if(on){delete S.catsOff[c];shown(c).forEach(function(f){delete S.off[f.id];});}else S.catsOff[c]=1;
+ if(on){delete S.catsOff[c];shown(c).forEach(function(f){delete S.off[f.id];if(landMode()!=="auto")S.on[f.id]=1;});}else S.catsOff[c]=1;
  commit();
 }
 function catState(c){var l=shown(c),n=l.filter(featOn).length+(S.catsOff[c]?0:(S.drawn[c]||[]).length);
- return {n:n,total:l.length+(S.drawn[c]||[]).length,state:S.catsOff[c]?"off":(l.some(function(f){return !featOn(f);})?"part":"on")};}
+ return {n:n,total:l.length+(S.drawn[c]||[]).length,state:S.catsOff[c]||(landMode()!=="auto"&&n===0)?"off":(l.some(function(f){return !featOn(f);})?"part":"on")};}
 var flashT=null;
 function flash(g,kind){
  var ly=kind==="pt"?L.circleMarker(g,{radius:22,color:"#fff",weight:5,fill:false,interactive:false}):
@@ -1991,6 +2024,7 @@ function drawFeats(){
  });});
 }
 function renderCats(){
+ renderLandPick();
  var box=$("cats"),open={};box.querySelectorAll(".cat.open").forEach(function(c){open[c.dataset.c]=1;});
  box.innerHTML="";frameCache();
  var m=$("osmMsg");m.className="omsg"+(OSM.busy?" busy":"");
@@ -2036,6 +2070,32 @@ function renderCats(){
  var db=$("drawBtns");db.innerHTML="";
  Object.keys(DRAW).forEach(function(k){var on=mode==="draw:"+k,b=el("button","btn small"+(on?" on":""),"+ "+esc(DRAW[k].label));b.onclick=function(){if(on)endDraw(true);else startDraw(k);};db.appendChild(b);});
  $("drawTip").textContent=mode&&mode.indexOf("draw:")===0?DRAW[mode.slice(5)].hint+".":"Pick one, then tap it out on the map.";
+}
+
+
+// ================================================================ 5.1: who sets up the land
+function setLand(m){
+ if(landMode()===m)return;
+ S.c.land=m;S.catsOff={};
+ OSM.feats.forEach(function(f){delete S.on[f.id];delete S.off[f.id];});   // every road, creek and patch of woods starts from the new default
+ commit();
+ toast(m==="auto"?"Auto: roads, creeks and woods are filled in for you.":m==="draw"?"Starting clean. Turn on what you want or draw your own.":"Got it. I will set up the land myself and show you in your proof.");
+}
+var LAND_ICO={
+ auto:'<svg viewBox="0 0 24 24"><path d="M5 19 19 5"/><path d="m15 5 4 4"/><path d="M6 4v3M4.5 5.5h3M18 15v3M16.5 16.5h3"/></svg>',
+ draw:'<svg viewBox="0 0 24 24"><path d="m4 20 1-4L16 5l3 3L8 19z"/><path d="m14 7 3 3"/></svg>',
+ michael:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.6-4 3.4-6 7-6s6.4 2 7 6"/></svg>'};
+function renderLandPick(){
+ var box=$("landPick");if(!box)return;box.innerHTML="";var m=landMode();
+ [["auto","Auto","Roads, creeks and woods filled in for you. Best for most maps"],["draw","I'll draw it","Start clean. Turn on what you want or draw your own"],["michael","Have me do it","I set up the woods and land myself from the satellite"]].forEach(function(a){
+  box.appendChild(tile({svg:LAND_ICO[a[0]],label:a[1],note:a[2],on:m===a[0],click:function(){setLand(a[0]);}}));});
+ var tip=$("landTip");
+ tip.className="tipbox ok";
+ tip.textContent=m==="auto"?"Auto reads the roads, creeks, houses and woods from the maps and the newest aerial photo. It can miss a patch of trees or add a speck. That is fine, I fix it before it prints.":
+  m==="draw"?"Everything starts off. Flip on what you want in the list, or tap out your own woods, roads and creeks with the buttons below.":
+  "I trace the woods, roads and creeks from the satellite myself. You see them in your proof picture and can change anything.";
+ $("landDraw").style.display=m==="michael"?"none":"";$("cats").style.display=m==="michael"?"none":"";$("landNoteBox").style.display=m==="michael"?"":"none";
+ $("legendRow").style.display=m==="michael"?"none":"";
 }
 
 // ================================================================ the lay of the land (free terrain tiles) for shading and topo lines
@@ -2473,6 +2533,7 @@ function renderPreview(){
  var bb=Lo.bb,bw=bb[2]-bb[0],bh=bb[3]-bb[1],s=(W*0.93)/Math.max(bw,bh+(orn?bw*0.12:0));
  var ox=W/2-(bb[0]+bw/2)*s,oy=W/2+(bb[1]+bh/2)*s+(orn?bw*0.05*s:0);
  var P=function(x,y){return [ox+x*s,oy-y*s];};P.s=s;
+ var flat=S.step===7;   // 5.1: the order step shows the final look: woods green, all other land tan, like Google Maps
  var COL={land:PRINT.tan,woods:PRINT.green,water:PRINT.blue,story:PRINT.red,base:PRINT[c.base],words:PRINT[c.words],road:"#E2D5B0"};
  if(Lo.loop){var lp=Lo.loop,f=lp.fillet,h=lp.y-lp.edge;
   // the ring and the two rounds where it meets the top edge of the base (fillet circles touching both)
@@ -2499,6 +2560,7 @@ function renderPreview(){
   if(!S.catsOff.creeks)S.drawn.creeks.forEach(function(g){creeks.push(g);});
   if(!S.catsOff.roads)S.drawn.roads.forEach(function(g){roads.push(g);});
   S.drawn.houses.forEach(function(g){houses.push(g);});
+  if(flat){var minA=0.004*TW*TW;woods=woods.filter(function(r){var a=0;r.forEach(function(rg,ri){var s2=0;for(var i=0;i<rg.length;i++){var p=G(rg[i]),q=G(rg[(i+1)%rg.length]);s2+=p[0]*q[1]-q[0]*p[1];}a+=ri===0?Math.abs(s2)/2:-Math.abs(s2)/2;});return a>=minA;});}
   var poly=function(rings){ctx.beginPath();rings.forEach(function(r){r.forEach(function(q,i){var p=G(q);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);});ctx.closePath();});};
   var line=function(g){var pts=smoothPts(g.map(G),8);ctx.beginPath();pts.forEach(function(p,i){i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);});ctx.stroke();};   // smoothed like the print
   ctx.fillStyle=COL.woods;
@@ -2519,7 +2581,7 @@ function renderPreview(){
     if(relI/(nlev+1)<0.5)nlev=Math.floor(relI/0.5)-1;
     if(relI*kmm0*ex>0.5&&nlev>=1)for(var li2=1;li2<=nlev;li2++)levels.push(mnI+relI*li2/(nlev+1));
     demCache.img=img;demCache.segs=contours(g,N,levels);demCache.n=N;demCache.rel=mx-mn;}}
-  if(demCache.img){ctx.imageSmoothingEnabled=true;ctx.drawImage(demCache.img,tb[0][0],tb[0][1],TW,TW);
+  if(!flat&&demCache.img){ctx.imageSmoothingEnabled=true;ctx.drawImage(demCache.img,tb[0][0],tb[0][1],TW,TW);
    var pxc=TW/demCache.n;ctx.lineCap="round";
    [["rgba(0,0,0,.16)",0.18*s],[COL.land,0]].forEach(function(lay){ctx.strokeStyle=lay[0];   // a raised tan line: a little shadow, then the line
     (topoOn()?demCache.segs:[]).forEach(function(sg){ctx.lineWidth=(sg[2]?0.75:0.525)*s;ctx.beginPath();ctx.moveTo(tb[0][0]+(sg[0][0]+0.5)*pxc+lay[1],tb[0][1]+(sg[0][1]+0.5)*pxc+lay[1]);ctx.lineTo(tb[0][0]+(sg[1][0]+0.5)*pxc+lay[1],tb[0][1]+(sg[1][1]+0.5)*pxc+lay[1]);ctx.stroke();});});}
@@ -2541,6 +2603,7 @@ function renderPreview(){
  lastPlan=drawWords(ctx,Lo,P,COL.words);
  var b2=Lo.bb,cap=sizeLabel(c.size)+" "+nameOf(SHAPES,c.shape).toLowerCase()+", about "+fmtPair(b2[2]-b2[0],b2[3]-b2[1])+" with the base.";
  if(fr&&storyPts().length>1)cap+=" Shows "+fmtDist(fr.area)+" across."+(huntK()>1?" Hunt drawn "+hkText(huntK())+".":"");
+ cap+=flat?" This is your final look: woods with trees green, all other land tan, like Google Maps. Your print also has the real hills.":" Preview only. The final map is cleaned up like Google Maps: woods green, all other land tan.";
  $("pvCap").textContent=cap;
  // the small copies
  var copies=[].slice.call(document.querySelectorAll(".pstep.on .pvt"));if(S.step===7)copies.push($("pvMini"));
@@ -2725,7 +2788,7 @@ function promoShow(){
  var inp=$("promoIn"),msg=$("promoMsg");
  if(document.activeElement!==inp&&PROMO.state!=="bad")inp.value=code;
  msg.className="smsg"+(ok?" good":"");
- msg.innerHTML=PROMO.state==="checking"?"Checking the code...":PROMO.state==="bad"?esc(PROMO.msg):ok?(w?"<b>"+esc(w)+"</b> is taken off below. ":"Code saved with your order. ")+'<a id="promoX">Remove</a>':PROMO.state==="unchecked"?"Could not check the code right now. It still goes with your order and I take it off your invoice.":"";
+ msg.innerHTML=PROMO.state==="checking"?"Checking the code...":PROMO.state==="bad"?esc(PROMO.msg):ok?(w?"<b>"+esc(w)+"</b> is taken off below. Type the same code in the coupon box at Etsy checkout. ":"Code saved with your order. ")+'<a id="promoX">Remove</a>':PROMO.state==="unchecked"?"Could not check the code right now. It still goes with your order and I take it off your invoice.":"";
  var x=$("promoX");if(x)x.onclick=function(){promoForget();promoCheck("");$("promoIn").value="";};
  if(S&&S.step===7)renderSend();
 }
@@ -2800,11 +2863,12 @@ function buildJob(opt){
  // the land is in the order as the customer saw it. TrophyTerrain only looks it up itself when the page never got it
  job.symbol_tops=topsOf(c);
  var have=[];if(OSM.src==="osm"||OSM.lc)have.push("woods");if(OSM.src==="osm"||OSM.air)have.push("fields");if(OSM.src==="osm"||OSM.nhd)have.push("water");
- job.osm={auto:!OSM.bbox,source:"page4"+(OSM.src==="backup"?" backup":""),have:have,off:Object.keys(S.off),cats_off:Object.keys(S.catsOff)};
+ job.osm={auto:landMode()==="auto"&&!OSM.bbox,source:"page4"+(OSM.src==="backup"?" backup":""),have:have,off:Object.keys(S.off),cats_off:Object.keys(S.catsOff)};
  if(OSM.air&&sc.woods.length)job.tree_photo="USDA aerial photo"+(OSM.air.year?" of "+OSM.air.year:"");
  var hk=huntK();if(hk>1){job.hunt_scale=hk;job.hunt_anchor=huntAnchor();}
  var pr=price();
- job.customer={name:$("cname").value.trim(),notes:$("notes").value.trim(),keepsake_item:Lo.keep?c.keep:"none",size:c.size,price:pr.total,hang:orn?"loop":(c.magnet?"magnet":"shelf"),base_text:(plan.items||[]).map(function(i){return i.t;}),tops:topsOf(c),hunt_scale:hk,placed_by:"Hunt Builder 5.0"};
+ job.customer={name:$("cname").value.trim(),notes:$("notes").value.trim(),keepsake_item:Lo.keep?c.keep:"none",size:c.size,price:pr.total,hang:orn?"loop":(c.magnet?"magnet":"shelf"),base_text:(plan.items||[]).map(function(i){return i.t;}),tops:topsOf(c),hunt_scale:hk,placed_by:"Hunt Builder 5.1",bought_on:"Etsy",land_by:landMode()==="michael"?"michael":landMode()==="draw"?"customer":"auto"};
+ if(landMode()==="michael"&&($("landNote").value||"").trim())job.customer.land_note=$("landNote").value.trim();
  if(pr.off){job.customer.promo=PROMO.code;job.customer.price_before=pr.before;}
  return {job:job,plan:plan,price:pr};
 }
@@ -2820,27 +2884,23 @@ function summary(r){
  var c=S.c;return sizeLabel(c.size)+" "+nameOf(SHAPES,c.shape)+" | "+comboText()+" | "+nameOf(ANIMALS,c.animal)+(c.after!=="trail"?" ("+AFTER_SHORT[c.after].toLowerCase()+")":"")+" | "+c.weapon+" | "+(c.setup==="weapon"?"weapon at the shot spot":c.setup)+
   (S.more.animals.length?" | +"+S.more.animals.length+" animal"+(S.more.animals.length>1?"s":"")+": "+S.more.animals.map(function(a){return a.kind;}).join(", "):"")+
   (S.more.hunters.length?" | +"+S.more.hunters.length+" hunter"+(S.more.hunters.length>1?"s":"")+": "+S.more.hunters.map(function(h){return h.role;}).join(", "):"")+(S.seq.boat.length?" | boat route":"")+(r.price.keep?" | pocket: "+c.keep:"")+(r.price.magnet?" | magnet +$"+r.price.magnet:"")+(r.price.loop?" | ribbon loop +$"+r.price.loop:"")+(topoOn()?"":" | no topo lines")+(huntK()>1?" | hunt drawn "+hkText(huntK()):"")+(typedDist("shotTyped")||typedDist("trailTyped")?" | typed: "+statsBits().slice(1).join(", "):"")+
-  (r.price.off?" | code "+PROMO.code+" -$"+r.price.off:PROMO.code&&PROMO.state!=="bad"&&!PROMO.ok?" | code "+PROMO.code+" (not checked)":"")+" | $"+r.price.total;
+  (landMode()==="michael"?" | LAND: MICHAEL SETS IT UP":landMode()==="draw"?" | land: customer draws it":"")+(r.price.off?" | code "+PROMO.code+" -$"+r.price.off:PROMO.code&&PROMO.state!=="bad"&&!PROMO.ok?" | code "+PROMO.code+" (not checked)":"")+" | $"+r.price.total;
 }
 function validate(){
- var bad=[],need=[["cname","your first name"],["cemail","your email"]];
- need.forEach(function(n){var e=$(n[0]),v=e.value.trim(),ok=!!v;
-  if(n[0]==="cemail")ok=/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v);
-  e.classList.toggle("bad",!ok);if(!ok)bad.push(n);});
- return bad;
+ return [];   // 5.1: Etsy has the buyer's name, email and address. Nothing is needed here
 }
 var sending=false,lastOrderText="";
 function sendOrder(){
  var m=$("sendMsg");
  if(sending)return;
- if(sent){m.textContent="This order was already sent.";m.className="msg ok";return;}
+ if(sent){m.textContent="Your map is already saved.";m.className="msg ok";return;}
  var r=buildJob();if(r.error){m.textContent=r.error;m.className="msg err";return;}
  var cutL=(r.plan.l1&&r.plan.l1.cut)?"top":(r.plan.l2&&r.plan.l2.cut)?"bottom":"";
  if(cutL){m.textContent="Your "+cutL+" line of words is too long for this size, so part of it would be left off. Go back to Make it yours and shorten it, or pick a bigger size with the Size button.";m.className="msg err";return;}
  var bad=validate();
  if(bad.length){m.textContent="Please fill in "+bad.map(function(b){return b[1];}).join(", ")+".";m.className="msg err";$(bad[0][0]).focus();$(bad[0][0]).scrollIntoView({block:"center"});return;}
- if(OSM.busy){m.textContent="Still loading the roads and houses. Try again in a few seconds.";m.className="msg err";return;}
- sending=true;m.textContent="Sending your order...";m.className="msg ok";navState();
+ if(OSM.busy&&landMode()!=="michael"){m.textContent="Still loading the roads and houses. Try again in a few seconds.";m.className="msg err";return;}
+ sending=true;m.textContent="Saving your map...";m.className="msg ok";navState();
  var small=document.createElement("canvas");small.width=small.height=560;small.getContext("2d").drawImage($("pv"),0,0,560,560);
  var pic="";try{var bg=document.createElement("canvas");bg.width=bg.height=560;var bx=bg.getContext("2d");bx.fillStyle="#15181b";bx.fillRect(0,0,560,560);bx.drawImage(small,0,0);pic=bg.toDataURL("image/jpeg",0.82);}catch(e){}
  // a map with a lot on it is thinned a little at a time until it fits in the order sheet (no "too much on it")
@@ -2848,18 +2908,19 @@ function sendOrder(){
   return encode(rr.job).then(function(code){return code.length<=42000||k>=6?{r:rr,code:code}:fit(k+1);});}
  fit(0).then(function(x){var code=x.code;r=x.r;
   var c=S.c,pl=r.plan,sum=summary(r);lastOrderText=sum+"\n"+code;
-  var body={v:5,name:$("cname").value.trim(),email:$("cemail").value.trim(),social:"",phone:"",street:"",apt:"",city:"",state:"",zip:"",   // the address comes later, with the invoice
-   christmas:xmas,notes:$("notes").value.trim(),size:SIZES[c.size].label,shape:nameOf(SHAPES,c.shape),colors:comboText(),animal:nameOf(ANIMALS,c.animal),weapon:nameOf(WEAPONS,c.weapon),
-   words1:(pl.l1&&pl.l1.got)||"",words2:(pl.l2&&pl.l2.got)||"",typed1:S.l1,typed2:S.l2,price:r.price.total,summary:sum,code:code,preview:pic,
+  var body={v:6,etsy:true,name:$("cname").value.trim(),email:"",social:"",phone:"",street:"",apt:"",city:"",state:"",zip:"",   // 5.1: the buyer's name, email and address come from Etsy
+   christmas:xmas,notes:[landMode()==="michael"&&($("landNote").value||"").trim()?"LAND: "+$("landNote").value.trim():"",$("notes").value.trim()].filter(Boolean).join(" | "),size:SIZES[c.size].label,shape:nameOf(SHAPES,c.shape),colors:comboText(),animal:nameOf(ANIMALS,c.animal),weapon:nameOf(WEAPONS,c.weapon),
+   words1:(pl.l1&&pl.l1.got)||"",words2:(pl.l2&&pl.l2.got)||"",typed1:S.l1,typed2:S.l2,price:r.price.total,summary:"BUYING ON ETSY | "+sum,code:code,preview:pic,
    hp:$("hpot").value,page:location.href.split("?")[0],ua:navigator.userAgent.slice(0,160),
    promo:PROMO.code&&PROMO.state!=="bad"?PROMO.code:"",priceBefore:r.price.before,promoOff:r.price.off};
   return postOrder(body).catch(function(err){
    // an orders script older than version 4 still asks for the address: send it once more with a note in those boxes
    if(!err||err.code!=="missing")throw err;
-   ["street","city","state","zip"].forEach(function(k){body[k]="With the invoice";});return postOrder(body);});
- }).then(function(res){sending=false;sent=true;showDone(res&&res.order,pic);})
+   body.name=body.name||"Etsy shopper";body.email="etsy.order@example.com";   // orders script version 6 still asks for these two
+   ["street","city","state","zip"].forEach(function(k){body[k]="From Etsy";});return postOrder(body);});
+ }).then(function(res){sending=false;sent=true;showDone(res&&res.order,pic,r);})
  .catch(function(err){sending=false;navState();m.className="msg err";
-  m.textContent=(err&&err.userMsg)||"Could not send right now. Check your signal and tap Send my order again. Your map is saved on this phone.";$("sendHelp").style.display="";});
+  m.textContent=(err&&err.userMsg)||"Could not save right now. Check your signal and tap the button again. Your map is kept on this phone.";$("sendHelp").style.display="";});
 }
 function postOrder(body){
  var txt=JSON.stringify(body),c=window.AbortController?new AbortController():null,t=setTimeout(function(){c&&c.abort();},45000);
@@ -2873,17 +2934,40 @@ $("copyOrder").onclick=function(){
  var done=function(){toast("Copied. Paste it in a message to @"+SHOP_IG+".",4000);};
  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(done).catch(function(){var ta=el("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done();}catch(e){}ta.remove();});
 };
-function showDone(num,pic){
- $("work").style.display="none";$("steps").style.display="none";$("stitle").style.display="none";$("done").style.display="block";
- $("doneNum").textContent=num?"Order "+num:"";if(num){track("order sent");stepSend("order sent");TIME.step=null;}
- $("doneImg").src=pic||$("pv").toDataURL("image/png");
- var em=$("cemail").value.trim();
- $("doneWhere").textContent="Your proof picture goes to "+em+".";
- $("doneIg").textContent="@"+SHOP_IG;$("doneIg").href="https://www.instagram.com/"+SHOP_IG+"/";
- // keep the name and address for the next map, drop the hunt
- try{var f={};FORM_IDS.forEach(function(id){f[id]=id==="notes"?"":$(id).value;});localStorage.setItem(LSKEY,JSON.stringify({S:blank(),f:f,t:Date.now()}));}catch(e){}
+function etsyPick(r){ // what to choose on the Etsy listing so the price matches this map
+ var c=S.c,p=r.price,back=p.loop?"Ornament loop (+$"+LOOP_PRICE+")":p.keep?"Plain (no add on)":p.magnet?"Fridge magnet (+$"+MAGNET_PRICE+")":"Plain (no add on)";
+ var onEtsy=p.keep?p.total-KEEPSAKE_PRICE-(p.magnet?MAGNET_PRICE:0):p.total;
+ return {size:SIZES[c.size].label,back:back,both:!!p.keep,keep:KEEPSAKE_PRICE+(p.magnet?MAGNET_PRICE:0),total:onEtsy,off:p.off};
+}
+function copyText(t,ok){
+ var done=function(){if(ok)ok();};
+ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(done).catch(function(){var ta=el("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done();}catch(e){}ta.remove();});
+}
+function renderDone(num,pic,pk){
+ $("work").style.display="none";$("steps").style.display="none";$("stitle").style.display="none";$("landing").style.display="none";$("done").style.display="block";
+ $("doneNum").textContent=num||"";
+ $("etsySize").textContent=pk.size;$("etsyBack").textContent=pk.back;
+ $("etsyBoth").style.display=pk.both?"":"none";if($("etsyKeepAmt"))$("etsyKeepAmt").textContent="$"+(pk.keep||0);
+ $("etsyTotal").textContent="$"+pk.total;
+ var cd=PROMO.ok&&PROMO.code?PROMO.code:"";$("etsyCode").style.display=cd?"":"none";$("etsyCodeV").textContent=cd;
+ if(pic){$("doneImg").src=pic;$("doneImg").style.display="";}else $("doneImg").style.display="none";
+ $("doneNoCode").style.display=num?"none":"";$("doneCodeBox").style.display=num?"":"none";
+ var cp=function(){copyText(num,function(){toast("Code "+num+" copied. Paste it on Etsy.",4000);$("copyCode").textContent="Copied. Now open Etsy";});};
+ $("copyCode").textContent="Copy my code";$("copyCode").onclick=cp;
+ $("toEtsy").onclick=function(){if(num)copyText(num,function(){toast("Code "+num+" copied. Paste it in the Order code box.",5000);});
+  window.open(ETSY_URL,"_blank","noopener");track("etsy click");};
+ $("doneEtsy2").href=ETSY_URL;
  window.scrollTo(0,0);
 }
+function showDone(num,pic,r){
+ var pk=etsyPick(r);
+ renderDone(num,pic,pk);
+ if(num){track("order sent");stepSend("order sent");TIME.step=null;}
+ try{localStorage.setItem(LAST_LS,JSON.stringify({n:num,pk:pk,t:Date.now()}));}catch(e){}
+ // keep the name for the next map, drop the hunt
+ try{var f={};FORM_IDS.forEach(function(id){f[id]=(id==="notes"||id==="landNote")?"":$(id).value;});localStorage.setItem(LSKEY,JSON.stringify({S:blank(),f:f,t:Date.now()}));}catch(e){}
+}
+function lastCode(){try{var o=JSON.parse(localStorage.getItem(LAST_LS)||"null");if(o&&o.n&&o.pk&&Date.now()-o.t<5*864e5)return o;}catch(e){}return null;}
 $("again").onclick=function(){location.reload();};
 
 // ================================================================ steps
@@ -2907,7 +2991,7 @@ function buildSteps(){
 function navState(){
  var n=S.step;if(n<1)return;
  var why=canLeave(n),nx=$("next");
- nx.textContent=n===7?(sending?"Sending...":"Send my order"):(isPhone()?"Next":"Next: "+STEPS[n===1&&jumpOK()?3:n+1].name);
+ nx.textContent=n===7?(sending?"Saving...":"Save my map, get my code"):(isPhone()?"Next":"Next: "+STEPS[n===1&&jumpOK()?3:n+1].name);
  nx.disabled=sending;nx.classList.toggle("go",!why);
  $("navMsg").textContent=n===3||n===5?why:"";
  $("undo").disabled=!HIST.length&&!draft.length;$("redo").disabled=!FUT.length;
@@ -2989,7 +3073,7 @@ function stepEnter(n){
  if(n===4||n===5)fitMapToFrame();
 }
 $("helpBtn").onclick=function(){
- modal('<h2>How it works</h2><ul><li><b>Pins in onX, Google Earth or a GPS?</b> Tap Add my onX pins on the first screen, or Import pins on step 2, and pick the file. They go on the map for you.</li><li><b>Made a mistake?</b> Tap Undo on the map. Every tap undoes one thing.</li><li><b>Move a pin:</b> press on it and drag.</li><li><b>Bend the blood trail:</b> drag one of the small dots on the line, or tap along the trail.</li><li><b>Remove something:</b> tap it, then Remove.</li><li><b>Roads and houses:</b> bright ones get printed. Tap one to turn it on or off.</li><li><b>Colors:</b> woods print green, water blue, your hunt orange. Fields, grass and everything else print tan.</li><li><b>Nothing is charged here.</b> You get a proof picture first.</li></ul><p class="sub">Stuck? Message <a href="https://www.instagram.com/'+SHOP_IG+'/" target="_blank" rel="noopener">@'+SHOP_IG+'</a> on Instagram.</p><p class="sub" style="font-size:12.5px;opacity:.75">Map data: OpenStreetMap contributors, USGS, US Census Bureau, Microsoft building footprints, land cover by Esri and Impact Observatory. Pictures from above: Esri, Maxar.</p><div class="row"><button class="btn go" id="mClose">Got it</button></div>');
+ modal('<h2>How it works</h2><ul><li><b>Pins in onX, Google Earth or a GPS?</b> Tap Add my onX pins on the first screen, or Import pins on step 2, and pick the file. They go on the map for you.</li><li><b>Made a mistake?</b> Tap Undo on the map. Every tap undoes one thing.</li><li><b>Move a pin:</b> press on it and drag.</li><li><b>Bend the blood trail:</b> drag one of the small dots on the line, or tap along the trail.</li><li><b>Remove something:</b> tap it, then Remove.</li><li><b>Roads and houses:</b> bright ones get printed. Tap one to turn it on or off.</li><li><b>Colors:</b> woods print green, water blue, your hunt orange. Fields, grass and everything else print tan, like Google Maps. If the preview looks rough in places, I clean it up before it prints.</li><li><b>You order on Etsy.</b> At the end you get a short order code. Paste it on Etsy, check out there, and I send you a proof picture before anything prints.</li></ul><p class="sub">Stuck? Message <a href="'+ETSY_SHOP+'" target="_blank" rel="noopener">my Etsy shop</a> or <a href="https://www.instagram.com/'+SHOP_IG+'/" target="_blank" rel="noopener">@'+SHOP_IG+'</a> on Instagram.</p><p class="sub" style="font-size:12.5px;opacity:.75">Map data: OpenStreetMap contributors, USGS, US Census Bureau, Microsoft building footprints, land cover by Esri and Impact Observatory. Pictures from above: Esri, Maxar.</p><div class="row"><button class="btn go" id="mClose">Got it</button></div>');
  $("mClose").onclick=closeModal;
 };
 
@@ -3006,11 +3090,13 @@ $("helpBtn").onclick=function(){
  REAL_PHOTOS.forEach(function(src,i){var f=el("figure",i===0?"wide":""),im=el("img");im.alt="A finished Hunt Story Map";im.loading="lazy";
   im.onerror=function(){im.onerror=null;im.className="fit";im.src=PHOTOS[fb[i]]||"";if(i===0)$("picCap").textContent="";};im.src=src;f.appendChild(im);hp.appendChild(f);});
  $("picCap").textContent="A real 3 in ornament from my shop, in the true colors.";
+ var lc=lastCode();if(lc){var rs=$("resume");rs.innerHTML='Your last saved code is <b>'+esc(lc.n)+'</b>. <a id="reopenCode">Show my Etsy steps</a>';
+  $("reopenCode").onclick=function(){sent=true;renderDone(lc.n,"",lc.pk);};}
  var saved=loadSaved();SAVED=saved;HAS=!!(saved&&(saved.S.pts.hunter||saved.S.pts.hit||saved.S.step>1));
  if(saved&&saved.f){FORM_IDS.forEach(function(id){if(saved.f[id]!=null)$(id).value=saved.f[id];});}
  if(HAS){
   $("start").textContent="Keep building my map";
-  $("resume").innerHTML='Your map from last time is saved on this phone. <a id="fresh">Start a new one instead</a>';
+  $("resume").innerHTML=($("resume").innerHTML?$("resume").innerHTML+"<br>":"")+'Your map from last time is saved on this phone. <a id="fresh">Start a new one instead</a>';
   $("fresh").onclick=function(){HAS=false;S=blank();$("l1").value=$("l2").value="";lastSnap=snap();HIST=[];FUT=[];$("start").textContent="Build my map";$("resume").textContent="";try{localStorage.removeItem(LSKEY);}catch(e){}go(1);};
  }
  if(!/[?&]notrack/.test(location.search))track("open");
