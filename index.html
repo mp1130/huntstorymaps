@@ -363,7 +363,7 @@ ul.imphelp{margin:6px 0 0;padding-left:18px;font-size:14.5px;line-height:1.35}ul
 .donebox .codebig{font:700 44px var(--fo);letter-spacing:.06em;color:var(--bone);margin:2px 0 10px;user-select:all}
 .donebox h3.fin{margin:20px 0 6px}
 .donebox .etsyol{max-width:480px;padding-left:24px}.donebox .etsyol li{margin-bottom:12px}
-.donebox .pick{display:flex;gap:10px;margin:8px 0}.donebox .pick div{flex:1;background:#16191b;border:1px solid var(--line);border-radius:10px;padding:8px 10px;text-align:center}
+.donebox .pick{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}.donebox .pick div{flex:1 1 30%;min-width:96px;background:#16191b;border:1px solid var(--line);border-radius:10px;padding:8px 10px;text-align:center}
 .donebox .pick span{display:block;font:600 12px var(--fc);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}.donebox .pick b{font-size:17px;color:var(--bone)}
 .donebox .btn.big{margin-top:8px}
 
@@ -545,7 +545,7 @@ ul.imphelp{margin:6px 0 0;padding-left:18px;font-size:14.5px;line-height:1.35}ul
    <h3>How ordering works</h3>
    <ol class="howetsy">
     <li><b>Save your map.</b> Tap the button at the bottom. You get a short order code, like HSM-1014.</li>
-    <li><b>Open my Etsy listing.</b> Pick the size and back shown on the next screen.</li>
+    <li><b>Open my Etsy listing.</b> Pick the size, back and keepsake pocket shown on the next screen.</li>
     <li><b>Paste your code</b> in the box called Order code, then check out. Etsy takes your payment and shipping address.</li>
     <li><b>I send you a proof picture</b> on Etsy. It prints once you say it looks right.</li>
    </ol>
@@ -596,9 +596,8 @@ ul.imphelp{margin:6px 0 0;padding-left:18px;font-size:14.5px;line-height:1.35}ul
   <ol class="etsyol">
    <li>Tap <b>Open my Etsy listing</b>. Your code is copied for you.<br><button class="btn go big" id="toEtsy">Open my Etsy listing</button></li>
    <li>On Etsy, choose:
-    <div class="pick"><div><span>Size</span><b id="etsySize"></b></div><div><span>Back</span><b id="etsyBack"></b></div></div>
-    <div class="sub" id="etsyBoth" style="display:none">You added a keepsake pocket. Etsy has no pocket choice, so pick Plain. I add the pocket and message you the small extra (<b id="etsyKeepAmt"></b>) with your proof before anything prints.</div>
-    <div class="sub">Your shape, words and the whole map are in your code. The price should read <b id="etsyTotal"></b> with shipping included.</div></li>
+    <div class="pick"><div><span>Size</span><b id="etsySize"></b></div><div><span>Back</span><b id="etsyBack"></b></div><div><span>Keepsake pocket</span><b id="etsyPocket"></b></div></div>
+    <div class="sub">Your shape, words and the whole map are in your code. The price should read <b id="etsyTotal"></b> with shipping included. Want it sooner? Pick Priority Mail or Express at checkout.</div></li>
    <li>Paste your code in the box called <b>Order code</b>. Don't change it.</li>
    <li id="etsyCode" style="display:none">At checkout, type <b id="etsyCodeV"></b> in the coupon code box.</li>
    <li>Add to cart and check out on Etsy. Etsy takes your payment and shipping address.</li>
@@ -3121,7 +3120,7 @@ function buildJob(opt){
  if(OSM.air&&sc.woods.length)job.tree_photo="USDA aerial photo"+(OSM.air.year?" of "+OSM.air.year:"");
  var hk=huntK();if(hk>1){job.hunt_scale=hk;job.hunt_anchor=huntAnchor();}
  var pr=price();
- job.customer={name:$("cname").value.trim(),notes:$("notes").value.trim(),keepsake_item:Lo.keep?c.keep:"none",size:c.size,price:pr.total,hang:orn?"loop":(c.magnet?"magnet":"shelf"),base_text:(plan.items||[]).map(function(i){return i.t;}),tops:topsOf(c),hunt_scale:hk,placed_by:"Hunt Builder 5.2",bought_on:"Etsy",land_by:landMode()==="michael"?"michael":landMode()==="draw"?"customer":"auto"};
+ job.customer={name:$("cname").value.trim(),notes:$("notes").value.trim(),keepsake_item:Lo.keep?c.keep:"none",size:c.size,price:pr.total,hang:orn?"loop":(c.magnet?"magnet":"shelf"),base_text:(plan.items||[]).map(function(i){return i.t;}),tops:topsOf(c),hunt_scale:hk,placed_by:"Hunt Builder 5.3",bought_on:"Etsy",land_by:landMode()==="michael"?"michael":landMode()==="draw"?"customer":"auto"};
  if(landMode()==="michael"&&($("landNote").value||"").trim())job.customer.land_note=$("landNote").value.trim();
  if(pr.off){job.customer.promo=PROMO.code;job.customer.price_before=pr.before;}
  return {job:job,plan:plan,price:pr};
@@ -3188,10 +3187,9 @@ $("copyOrder").onclick=function(){
  var done=function(){toast("Copied. Paste it in a message to @"+SHOP_IG+".",4000);};
  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(done).catch(function(){var ta=el("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done();}catch(e){}ta.remove();});
 };
-function etsyPick(r){ // what to choose on the Etsy listing so the price matches this map
- var c=S.c,p=r.price,back=p.loop?"Ornament loop (+$"+LOOP_PRICE+")":p.keep?"Plain (no add on)":p.magnet?"Fridge magnet (+$"+MAGNET_PRICE+")":"Plain (no add on)";
- var onEtsy=p.keep?p.total-KEEPSAKE_PRICE-(p.magnet?MAGNET_PRICE:0):p.total;
- return {size:SIZES[c.size].label,back:back,both:!!p.keep,keep:KEEPSAKE_PRICE+(p.magnet?MAGNET_PRICE:0),total:onEtsy,off:p.off};
+function etsyPick(r){ // 5.3: what to choose on the one Etsy listing (Size, Back, Keepsake pocket), named the way Etsy names them
+ var c=S.c,p=r.price,back=p.loop?"Ornament loop":p.magnet?"Fridge magnet back":"Plain";
+ return {size:c.size==="orn"?"3 in (ornament size)":SIZES[c.size].label,back:back,pocket:p.keep?"Add keepsake pocket":"No pocket",total:p.total+(p.off||0),off:p.off};
 }
 function copyText(t,ok){
  var done=function(){if(ok)ok();};
@@ -3200,8 +3198,7 @@ function copyText(t,ok){
 function renderDone(num,pic,pk){
  $("work").style.display="none";$("steps").style.display="none";$("stitle").style.display="none";$("landing").style.display="none";$("done").style.display="block";
  $("doneNum").textContent=num||"";
- $("etsySize").textContent=pk.size;$("etsyBack").textContent=pk.back;
- $("etsyBoth").style.display=pk.both?"":"none";if($("etsyKeepAmt"))$("etsyKeepAmt").textContent="$"+(pk.keep||0);
+ $("etsySize").textContent=pk.size;$("etsyBack").textContent=pk.back;$("etsyPocket").textContent=pk.pocket||"No pocket";
  $("etsyTotal").textContent="$"+pk.total;
  var cd=PROMO.ok&&PROMO.code?PROMO.code:"";$("etsyCode").style.display=cd?"":"none";$("etsyCodeV").textContent=cd;
  if(pic){$("doneImg").src=pic;$("doneImg").style.display="";}else $("doneImg").style.display="none";
