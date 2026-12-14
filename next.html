@@ -1015,7 +1015,7 @@ function firstMissing(){var p=S.pts;if(!p.hunter)return "hunter";if(!p.hit)retur
  for(var i=0;i<S.more.hunters.length;i++)if(!S.more.hunters[i].pt)return "xh:"+i;
  for(var j=0;j<S.more.animals.length;j++){var a=S.more.animals[j];if(!a.hit)return "xa:"+j+":hit";if(a.after!=="dropped"&&!a.recovery)return "xa:"+j+":rec";}
  return null;}
-function mainDone(){var p=S.pts;return !!(p.hunter&&p.hit&&(p.recovery||!hasRec()));}
+function mainDone(){if(isProp())return propPts().length>0;var p=S.pts;return !!(p.hunter&&p.hit&&(p.recovery||!hasRec()));}
 function fixMode(){ // after undo or a step change, make sure the active tool still makes sense
  if(isProp()){var drawP=!!mode&&/^draw:(bound|plots)$/.test(mode),drawL=!!mode&&mode.indexOf("draw:")===0&&!drawP;
   if(S.step===3){if(drawL||(mode&&!drawP&&!pRef(mode))){mode=null;draft=[];}}
@@ -2029,7 +2029,7 @@ function clipSegSq(a,b,H){var t0=0,t1=1,dx=b[0]-a[0],dy=b[1]-a[1],P=[-dx,dx,-dy,
  return [[a[0]+t0*dx,a[1]+t0*dy],[a[0]+t1*dx,a[1]+t1*dy]];}
 function frameCache(){
  var fr=frame();if(!fr){FC={key:"",inside:{},houseDef:{}};return fr;}
- var key=fr.c.join(",")+"|"+fr.area+"|"+S.c.shape+"|"+S.c.size+"|"+OSM.feats.length+"|"+OSM.ver+"|"+(OSM.bbox?OSM.bbox[0]:0)+"|"+huntK()+"|"+JSON.stringify([S.pts.hunter,S.pts.hit,S.pts.recovery,S.seq.trail.length,S.more,S.c.after]);
+ var key=fr.c.join(",")+"|"+fr.area+"|"+S.c.shape+"|"+S.c.size+"|"+OSM.feats.length+"|"+OSM.ver+"|"+(OSM.bbox?OSM.bbox[0]:0)+"|"+huntK()+"|"+JSON.stringify([S.pts.hunter,S.pts.hit,S.pts.recovery,S.seq.trail.length,S.more,S.c.after,isProp()?S.prop:0]);
  if(FC.key===key)return fr;
  var H=fr.area/2,ins={};
  function xy(q){return [(q[1]-fr.c[1])*fr.m[1],(q[0]-fr.c[0])*fr.m[0]];}
@@ -2045,7 +2045,7 @@ function frameCache(){
  });
  // houses: the ones nearest the middle that have room start switched on. Room means clear of the hunt's symbols and lines,
  // a house width from the next house, and on dry land, so a farm yard or a town never buries the story
- var story=storyPts().map(hpFn()),segs=storySegs(),hd={},got=[],hr=houseRoom(fr.area,modelMM());
+ var story=(isProp()?S.prop.stands.concat(S.prop.harv,S.prop.pins).filter(function(o){return o.pt;}).map(function(o){return o.pt;}):storyPts()).map(hpFn()),segs=storySegs(),hd={},got=[],hr=houseRoom(fr.area,modelMM());
  var wet=OSM.feats.filter(function(f){return f.cat==="water"&&f.kind==="area"&&ins[f.id];});
  OSM.feats.filter(function(f){return f.cat==="houses"&&ins[f.id];}).sort(function(a,b){return distM(a.g,fr.c)-distM(b.g,fr.c);}).forEach(function(f){
   if(got.length>=hr.max)return;
@@ -2134,8 +2134,8 @@ function renderCats(){
  var box=$("cats"),open={};box.querySelectorAll(".cat.open").forEach(function(c){open[c.dataset.c]=1;});
  box.innerHTML="";frameCache();
  var m=$("osmMsg");m.className="omsg"+(OSM.busy?" busy":"");
- if(!mainDone())m.textContent="Mark your hunt first (step 3).";
- else if(OSM.busy)m.textContent="Looking up the roads, houses, creeks and woods around your hunt...";
+ if(!mainDone())m.textContent=isProp()?"Mark your property first (step 3).":"Mark your hunt first (step 3).";
+ else if(OSM.busy)m.textContent="Looking up the roads, houses, creeks and woods around your "+(isProp()?"property":"hunt")+"...";
  else if(OSM.err){m.innerHTML=esc(OSM.err)+' You can draw them below, or leave it and I will add them when I build your map. <a id="osmRetry" style="cursor:pointer;text-decoration:underline">Try again</a>';$("osmRetry").onclick=function(){maybeFetchOSM(true);};}
  else if(OSM.more&&OSM.src==="backup"){m.className="omsg busy";m.textContent=OSM.lc?"Roads, water, woods and buildings are in. Still loading the trails and the rest...":"Roads, water and buildings are in. Still loading the woods and fields...";}
  else if(OSM.src==="backup"){m.innerHTML=(OSM.lc?'Roads, water, woods and buildings are in. The trail map did not answer: add a trail below if yours is missing.':'Roads, water and buildings are in. The woods map did not answer: add your woods below, or I will add them when I build it.')+' <a id="osmRetry" style="cursor:pointer;text-decoration:underline">Try again</a>';$("osmRetry").onclick=function(){maybeFetchOSM(true);};}
@@ -3004,7 +3004,7 @@ function sizeTiles(box,long){
    note:long?z.note+". "+baseSizeText(k):z.note,on:c.size===k,click:function(){setSize(k);}}));});
 }
 function sizeModal(){
- modal('<h2>Pick a size</h2><p class="sub">Shipping included. Change it as often as you like, your hunt stays.</p><div class="tiles big" id="tSizeM"></div><div class="row" style="margin-top:12px"><button class="btn" id="mDone">Done</button></div>');
+ modal('<h2>Pick a size</h2><p class="sub">Shipping included. Change it as often as you like, your map stays.</p><div class="tiles big" id="tSizeM"></div><div class="row" style="margin-top:12px"><button class="btn" id="mDone">Done</button></div>');
  sizeTiles($("tSizeM"),true);$("mDone").onclick=closeModal;
 }
 function renderStyle(){
