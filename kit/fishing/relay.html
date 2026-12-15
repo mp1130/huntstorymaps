@@ -1,0 +1,23 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Hunt Story Maps pictures</title></head>
+<body style="font:16px sans-serif;background:#1d1f22;color:#eee;padding:24px">
+<p id="s">Sending pictures...</p>
+<script>
+(async () => {
+  const s = document.getElementById('s');
+  const q = new URLSearchParams(location.search);
+  const to = q.get('to') || '';
+  const ok = ['https://business.facebook.com', 'https://www.facebook.com', 'https://www.instagram.com'];
+  if (!window.opener || !ok.includes(to)) { s.textContent = 'Nothing to send.'; return; }
+  const names = (q.get('f') || '').split(',').filter(n => /^[\w.-]+\.(jpg|png)$/.test(n));
+  const files = [];
+  for (const n of names) {
+    const r = await fetch(n, {cache: 'no-store'});
+    if (r.ok) files.push({name: n, type: n.endsWith('.png') ? 'image/png' : 'image/jpeg', buf: await r.arrayBuffer()});
+  }
+  window.opener.postMessage({hsmRelay: 1, files}, to, files.map(f => f.buf));
+  s.textContent = 'Sent ' + files.length + ' pictures. This tab can close.';
+  setTimeout(() => window.close(), 1500);
+})();
+</script>
+</body></html>
