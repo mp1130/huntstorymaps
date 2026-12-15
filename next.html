@@ -944,7 +944,7 @@ function showFound(ll,exact){
 }
 function goTo(r){
  $("sugg").innerHTML="";map.setView(r.ll,r.zoom||16);showFound(r.ll,r.exact!==false);
- smsg((r.label?"Found: "+r.label+". ":"Moved to your GPS numbers. ")+(r.note||"")+" Zoom in until you can see where you hunted, then tap Next.");
+ smsg((r.label?"Found: "+r.label+". ":"Moved to your GPS numbers. ")+(r.note||"")+" Zoom in until you can see "+(isProp()?"your land":isFish()?"where you fished":"where you hunted")+", then tap Next.");
  if(isPhone())$("q").blur();save();
 }
 function listResults(list,head){
